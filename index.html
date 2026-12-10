@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><style data-host-theme="">:root { --background: #FFFFFF; --foreground: #0A0A0C; --primary: #2F75C3; --primary-foreground: #FFFFFF; --secondary: rgb(10 10 12 / 0.06); --secondary-foreground: #3F3F46; --muted: rgb(10 10 12 / 0.038); --muted-foreground: #71717A; --placeholder: #8E8E95; --sidebar: #FAFAFA; --sidebar-secondary: rgb(10 10 12 / 0.075); --sidebar-muted: rgb(10 10 12 / 0.042); --content: #FFFFFF; --card: #FFFFFF; --card-border: rgb(10 10 12 / 0.07); --border: rgb(10 10 12 / 0.06); --code-foreground: color-mix(in oklab, #3F3F46 65%, #2F75C3); --link: #1d588e; --success: #58983f; --warning: #ac830b; --error: #f05151; --chart-1: #1d4ed8; --chart-2: #b45309; --chart-3: #15803d; --chart-4: #7e22ce; --chart-5: #be123c; --chart-6: #0369a1; --accent: #2F75C3; --font-family: "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --editor-font-family: 'Google Sans Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; --font-size: 14px; --theme-type: light; }</style><style>html, body { overflow: auto; }</style>
 
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>拼字對決｜注音雙隊對戰系統</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23181a1f'/%3E%3Ctext x='32' y='46' font-size='38' font-weight='900' text-anchor='middle' fill='%23ffffff' font-family='sans-serif'%3E%E6%8B%BC%3C/text%3E%3C/svg%3E">
   <meta name="description" content="實體團康遊戲《拼字對決》網頁版，支援雙隊注音抽池、擲硬幣先攻、30秒倒數、防重複與辭典／和合本聖經自動檢核、五種功能卡連鎖反制，完整適配電腦、平板與手機。">
@@ -3319,6 +3319,193 @@
       .flip-card {
         height: 156px;
       }
+      .word-input,
+      .rt-word-input {
+        font-size: 16px !important;
+      }
+    }
+
+    /* ================= MOBILE KEYBOARD-SAFE FLOATING ZHUYIN BAR ================= */
+    .mobile-zy-bar {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: 0;
+      z-index: 65;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 2px solid var(--border-strong);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+      padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .mobile-zy-bar.is-red {
+      border-bottom-color: var(--red-main);
+      background: linear-gradient(180deg, #fff5f5 0%, #ffffff 100%);
+    }
+
+    .mobile-zy-bar.is-blue {
+      border-bottom-color: var(--blue-main);
+      background: linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
+    }
+
+    @media (max-width: 768px) {
+      .mobile-zy-bar.show {
+        display: flex;
+      }
+      body.kb-typing-active .arena {
+        padding-bottom: 62vh !important;
+      }
+    }
+
+    .mzy-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .mzy-top-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .mzy-team-pill {
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .mobile-zy-bar.is-red .mzy-team-pill {
+      background: var(--red-soft);
+      color: var(--red-dark);
+      border: 1px solid var(--red-border);
+    }
+
+    .mobile-zy-bar.is-blue .mzy-team-pill {
+      background: var(--blue-soft);
+      color: var(--blue-dark);
+      border: 1px solid var(--blue-border);
+    }
+
+    .mzy-stat-pill {
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #181a1f;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .mzy-stat-pill.is-danger {
+      background: var(--red-main);
+      animation: timerPulse 0.65s infinite alternate;
+    }
+
+    .mzy-debuff-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      white-space: nowrap;
+    }
+
+    .mzy-close-btn {
+      flex-shrink: 0;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--ink-secondary);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .mzy-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mzy-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+    }
+
+    .mzy-row-label {
+      flex-shrink: 0;
+      font-size: 0.68rem;
+      font-weight: 900;
+      width: 20px;
+      height: 26px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .mzy-row-label.lbl-i { background: #fee2e2; color: #991b1b; }
+    .mobile-zy-bar.is-blue .mzy-row-label.lbl-i { background: #dbeafe; color: #1e40af; }
+    .mzy-row-label.lbl-m { background: #fef3c7; color: #92400e; }
+    .mzy-row-label.lbl-f { background: #e2e8f0; color: #334155; }
+
+    .mzy-tiles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mzy-tile {
+      min-width: 27px;
+      height: 27px;
+      padding: 0 4px;
+      border-radius: 7px;
+      font-size: 1.04rem;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      background: #ffffff;
+      color: var(--ink-primary);
+      border: 1.5px solid var(--border-strong);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.08);
+    }
+
+    .mobile-zy-bar.is-red .mzy-tile.t-i { border-color: var(--red-border); background: #fff8f8; }
+    .mobile-zy-bar.is-blue .mzy-tile.t-i { border-color: var(--blue-border); background: #f5f9ff; }
+    .mzy-tile.t-m { border-color: #f59e0b; background: #fffbeb; color: #92400e; }
+    .mzy-tile.t-f { border-color: #94a3b8; background: #f8fafc; }
+    .mzy-tile.is-frozen {
+      background: #e0f2fe !important;
+      border-color: #38bdf8 !important;
+      color: #0369a1 !important;
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+    .mzy-tile.is-new {
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
     }
   </style>
 </head>
@@ -4014,6 +4201,18 @@
         <button id="btnVictoryNewGame" class="primary-cta" type="button">🔄 開啟新對戰</button>
       </div>
     </div>
+  </div>
+
+  <div id="mobileZhuyinBar" class="mobile-zy-bar" aria-live="polite">
+    <div class="mzy-top-row">
+      <div class="mzy-top-left">
+        <span id="mzyTeamPill" class="mzy-team-pill">🔴 紅隊注音</span>
+        <span id="mzyStatPill" class="mzy-stat-pill">⏱ 30s</span>
+        <span id="mzyDebuffPill" class="mzy-debuff-pill" style="display:none;"></span>
+      </div>
+      <button id="btnCloseMobileKb" class="mzy-close-btn" type="button">✕ 收鍵盤</button>
+    </div>
+    <div id="mzyRows" class="mzy-rows"></div>
   </div>
 
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
@@ -9009,6 +9208,7 @@
           renderTimer();
         }
         renderHistoryDrawer();
+        renderMobileZhuyinBar();
       }
 
       function renderHeader() {
@@ -9564,6 +9764,7 @@
           hintBox.style.display = 'none';
           hintBox.innerHTML = '';
         }
+        renderMobileZhuyinBar();
       }
 
       function renderHistoryDrawer() {
@@ -10118,6 +10319,186 @@
               hint.textContent = panel.classList.contains('mobile-expanded') ? '收合 ▴' : '展開注音 ▾';
             }
           });
+        }
+      });
+
+      // Mobile keyboard-safe floating Zhuyin HUD (keeps all Zhuyin + timer visible above iOS/Android keyboard)
+      let mobileTypingInputEl = null;
+      let mobileBlurTimer = null;
+      let mobileBarRaf = null;
+
+      function resolveMobileTypingTeam(inp) {
+        if (!inp) return null;
+        if (inp.id === 'rtInputRed') return 'red';
+        if (inp.id === 'rtInputBlue') return 'blue';
+        if (inp.id === 'rtBuzzerInput') return (state.realtime && state.realtime.buzzer && state.realtime.buzzer.lockedTeam) || null;
+        if (inp.id === 'wordInput') return state.turn.currentTeam;
+        return null;
+      }
+
+      function positionMobileZhuyinBar() {
+        const bar = document.getElementById('mobileZhuyinBar');
+        if (!bar || !bar.classList.contains('show')) return;
+        const vv = window.visualViewport;
+        if (vv) {
+          bar.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
+        } else {
+          bar.style.top = '0px';
+        }
+      }
+
+      function alignInputBelowMobileBar() {
+        if (!mobileTypingInputEl || window.innerWidth > 768) return;
+        const bar = document.getElementById('mobileZhuyinBar');
+        if (!bar || !bar.classList.contains('show')) return;
+        positionMobileZhuyinBar();
+        const barRect = bar.getBoundingClientRect();
+        const inpRect = mobileTypingInputEl.getBoundingClientRect();
+        const desiredTopInViewport = barRect.height + 16;
+        const delta = inpRect.top - desiredTopInViewport;
+        if (Math.abs(delta) > 10) {
+          window.scrollBy({ top: delta, behavior: 'smooth' });
+        }
+      }
+
+      function renderMobileZhuyinBar() {
+        const bar = document.getElementById('mobileZhuyinBar');
+        if (!bar) return;
+
+        const isMobile = window.innerWidth <= 768;
+        const teamKey = resolveMobileTypingTeam(mobileTypingInputEl);
+        const shouldShow = Boolean(
+          isMobile &&
+          mobileTypingInputEl &&
+          !mobileTypingInputEl.disabled &&
+          state.phase === 'playing' &&
+          teamKey &&
+          state.teams[teamKey]
+        );
+
+        if (!shouldShow) {
+          bar.classList.remove('show', 'is-red', 'is-blue');
+          document.body.classList.remove('kb-typing-active');
+          return;
+        }
+
+        const team = state.teams[teamKey];
+        const isRt = state.mode === 'realtime';
+        bar.classList.add('show');
+        bar.classList.toggle('is-red', teamKey === 'red');
+        bar.classList.toggle('is-blue', teamKey === 'blue');
+        document.body.classList.add('kb-typing-active');
+
+        const teamPill = document.getElementById('mzyTeamPill');
+        if (teamPill) {
+          teamPill.textContent = `${teamKey === 'red' ? '🔴' : '🔵'} ${team.name}可用注音`;
+        }
+
+        const statPill = document.getElementById('mzyStatPill');
+        if (statPill) {
+          if (isRt) {
+            if (state.realtime.playType === 'buzzer' && state.realtime.buzzer.lockedTeam === teamKey) {
+              const sec = Math.max(0, Math.ceil((state.realtime.buzzer.remainingMs || 0) / 1000));
+              statPill.textContent = `⏱ ${sec}s`;
+              statPill.classList.toggle('is-danger', sec <= 3);
+            } else {
+              statPill.textContent = `❤️ ${state.teams.red.hp} : ${state.teams.blue.hp} 💙`;
+              statPill.classList.remove('is-danger');
+            }
+          } else {
+            const rem = state.turn.timerRemaining;
+            statPill.textContent = state.turn.isTimedOut ? '⏰ 超時' : `⏱ ${rem}s`;
+            statPill.classList.toggle('is-danger', rem <= 5 || state.turn.isTimedOut);
+          }
+        }
+
+        const debuffPill = document.getElementById('mzyDebuffPill');
+        if (debuffPill) {
+          const tags = [];
+          if (team.mustBeFourChars) tags.push('🔒四字限定');
+          if (!isRt && team.isRushed) tags.push('⏱急迫');
+          if (Array.isArray(team.frozenSymbols) && team.frozenSymbols.length > 0) {
+            tags.push(`❄️冰封:${team.frozenSymbols.join('')}`);
+          }
+          if (tags.length > 0) {
+            debuffPill.style.display = 'inline-block';
+            debuffPill.textContent = tags.join(' ');
+          } else {
+            debuffPill.style.display = 'none';
+          }
+        }
+
+        const rowsEl = document.getElementById('mzyRows');
+        if (rowsEl) {
+          const frozenSet = new Set(Array.isArray(team.frozenSymbols) ? team.frozenSymbols : []);
+          const renderTiles = (syms, cls) => syms.map(sym => {
+            const isF = frozenSet.has(sym);
+            const isN = state.turn.newlyAddedSymbol &&
+                        state.turn.newlyAddedSymbol.team === teamKey &&
+                        state.turn.newlyAddedSymbol.symbol === sym;
+            return `<span class="mzy-tile ${cls}${isF ? ' is-frozen' : (isN ? ' is-new' : '')}">${escapeHtml(sym)}</span>`;
+          }).join('');
+
+          const rowHtml = [
+            `<div class="mzy-row"><span class="mzy-row-label lbl-i">聲</span><div class="mzy-tiles">${renderTiles(team.zhuyin.initials, 't-i') || '<span style="font-size:0.74rem;color:var(--ink-muted);">無</span>'}</div></div>`,
+            `<div class="mzy-row"><span class="mzy-row-label lbl-m">介</span><div class="mzy-tiles" style="flex:0 1 auto;">${renderTiles(team.zhuyin.medials, 't-m') || '<span style="font-size:0.74rem;color:var(--ink-muted);">無</span>'}</div><span class="mzy-row-label lbl-f" style="margin-left:4px;">韻</span><div class="mzy-tiles">${renderTiles(team.zhuyin.finals, 't-f') || '<span style="font-size:0.74rem;color:var(--ink-muted);">無</span>'}</div></div>`
+          ];
+          rowsEl.innerHTML = rowHtml.join('');
+        }
+
+        positionMobileZhuyinBar();
+      }
+
+      ['wordInput', 'rtInputRed', 'rtInputBlue', 'rtBuzzerInput'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('focus', () => {
+          if (mobileBlurTimer) { clearTimeout(mobileBlurTimer); mobileBlurTimer = null; }
+          if (window.innerWidth > 768) return;
+          mobileTypingInputEl = el;
+          renderMobileZhuyinBar();
+          setTimeout(alignInputBelowMobileBar, 140);
+          setTimeout(alignInputBelowMobileBar, 360);
+        });
+        el.addEventListener('blur', () => {
+          if (mobileBlurTimer) clearTimeout(mobileBlurTimer);
+          mobileBlurTimer = setTimeout(() => {
+            const active = document.activeElement;
+            if (active && ['wordInput', 'rtInputRed', 'rtInputBlue', 'rtBuzzerInput'].includes(active.id)) {
+              mobileTypingInputEl = active;
+            } else {
+              mobileTypingInputEl = null;
+            }
+            renderMobileZhuyinBar();
+          }, 160);
+        });
+      });
+
+      const btnCloseMobileKb = document.getElementById('btnCloseMobileKb');
+      if (btnCloseMobileKb) {
+        btnCloseMobileKb.addEventListener('mousedown', (e) => e.preventDefault());
+        btnCloseMobileKb.addEventListener('click', () => {
+          const target = mobileTypingInputEl || document.activeElement;
+          mobileTypingInputEl = null;
+          if (target && typeof target.blur === 'function') target.blur();
+          renderMobileZhuyinBar();
+        });
+      }
+
+      if (window.visualViewport) {
+        const onVvChange = () => {
+          if (mobileBarRaf) cancelAnimationFrame(mobileBarRaf);
+          mobileBarRaf = requestAnimationFrame(() => {
+            positionMobileZhuyinBar();
+          });
+        };
+        window.visualViewport.addEventListener('resize', onVvChange);
+        window.visualViewport.addEventListener('scroll', onVvChange);
+      }
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 768 && mobileTypingInputEl) {
+          mobileTypingInputEl = null;
+          renderMobileZhuyinBar();
         }
       });
 
