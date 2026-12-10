@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; font-src data: blob:; media-src data: blob:; connect-src data: blob:; worker-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'"><style data-host-theme="">:root { --background: #FFFFFF; --foreground: #0A0A0C; --primary: #2F75C3; --primary-foreground: #FFFFFF; --secondary: rgb(10 10 12 / 0.06); --secondary-foreground: #3F3F46; --muted: rgb(10 10 12 / 0.038); --muted-foreground: #71717A; --placeholder: #8E8E95; --sidebar: #FAFAFA; --sidebar-secondary: rgb(10 10 12 / 0.075); --sidebar-muted: rgb(10 10 12 / 0.042); --content: #FFFFFF; --card: #FFFFFF; --card-border: rgb(10 10 12 / 0.07); --border: rgb(10 10 12 / 0.06); --code-foreground: color-mix(in oklab, #3F3F46 65%, #2F75C3); --link: #1d588e; --success: #58983f; --warning: #ac830b; --error: #f05151; --chart-1: #1d4ed8; --chart-2: #b45309; --chart-3: #15803d; --chart-4: #7e22ce; --chart-5: #be123c; --chart-6: #0369a1; --accent: #2F75C3; --font-family: "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --editor-font-family: 'Google Sans Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; --font-size: 14px; --theme-type: light; }</style><style>html, body { overflow: auto; }</style><script data-jetski-sandbox-bridge="">(function(){var cfg={"baseUrl":"http://localhost:8765/zhuyin-duel.html","token":"fe9b44136a83e21e14c47e7c85fc2ee9"};var pending=new Map();var seq=0;if(window.location&&window.location.protocol==="blob:"&&window.history){var hp=window.history.pushState,hr=window.history.replaceState;if(typeof hp==="function"){window.history.pushState=function(){try{return hp.apply(this,arguments);}catch(e){}};}if(typeof hr==="function"){window.history.replaceState=function(){try{return hr.apply(this,arguments);}catch(e){}};}}function isLoopbackHost(h){return h==="localhost"||h==="127.0.0.1"||h==="[::1]"||h==="::1";}function isValidPort(p){if(!p)return true;var n=Number(p);return Number.isInteger(n)&&n>=1&&n<=65535;}function isLoopback(u){try{var p=new URL(u,cfg.baseUrl);return(p.protocol==="http:"||p.protocol==="https:")&&isLoopbackHost(p.hostname.toLowerCase())&&isValidPort(p.port)?p.href:null;}catch(e){return null;}}function isLoopbackWs(u){try{var p=new URL(u,cfg.baseUrl);if(p.protocol==="http:"){p.protocol="ws:";}else if(p.protocol==="https:"){p.protocol="wss:";}return(p.protocol==="ws:"||p.protocol==="wss:")&&isLoopbackHost(p.hostname.toLowerCase())&&isValidPort(p.port)?p.href:null;}catch(e){return null;}}window.addEventListener("message",function(e){var d=e.data;if(e.source!==window.parent||!d||d.type!=="jetski-sandbox-fetch-response"||!pending.has(d.requestId))return;var entry=pending.get(d.requestId);pending.delete(d.requestId);if(d.error){entry.reject(new TypeError(d.error));return;}if(!d.statusCode||d.statusCode<200||d.statusCode>599){entry.reject(new TypeError("Sandbox fetch failed"));return;}entry.resolve(d);});function toResponse(d){var status=d.statusCode;var body=(status===204||status===205||status===304||!d.body||d.body.byteLength===0)?null:d.body;var r=new Response(body,{status:status,headers:d.headers||[]});try{Object.defineProperty(r,"url",{value:d.url||""});Object.defineProperty(r,"redirected",{value:!!d.redirected});}catch(e){}return r;}function encodeRequest(input,init){var src=(typeof Request!=="undefined"&&input instanceof Request)?input:null;var opts=Object.assign({},init||{});if(opts.body!==undefined&&opts.body!==null)opts.duplex="half";if(typeof opts.referrer==="string"&&opts.referrer&&opts.referrer!=="about:client"){var ref=isLoopback(opts.referrer);if(ref)opts.referrer=ref;else delete opts.referrer;}var tmp;try{tmp=new Request(src||"https://sandbox.invalid/",opts);}catch(err){return Promise.reject(err);}var method=String(tmp.method).toUpperCase();var h=new Headers(opts.headers!==undefined?opts.headers:(src?src.headers:undefined));var ct=tmp.headers.get("content-type");if(ct&&!h.has("content-type"))h.set("content-type",ct);var p=(method==="GET"||method==="HEAD")?Promise.resolve(null):tmp.arrayBuffer();return p.then(function(buf){var hdrs=[];h.forEach(function(v,k){hdrs.push([k,v]);});return{method:method,redirect:tmp.redirect||"follow",headers:hdrs,body:buf&&buf.byteLength?new Uint8Array(buf):undefined};});}function bridgeRequest(resolved,input,init,navigate){var ua=Boolean(typeof navigator!=="undefined"&&navigator.userActivation&&navigator.userActivation.isActive);return encodeRequest(input,init).then(function(req){var id="jsf_"+(++seq);return new Promise(function(resolve,reject){pending.set(id,{resolve:resolve,reject:reject});window.parent.postMessage({type:"jetski-sandbox-fetch",token:cfg.token,requestId:id,url:resolved,method:req.method,headers:req.headers,body:req.body,redirect:req.redirect,navigate:!!navigate,userActivated:ua},"*");});});}var OrigRequest=window.Request;if(OrigRequest&&typeof Reflect!=="undefined"){var PatchedRequest=function(input){if(!new.target)throw new TypeError("Failed to construct 'Request': Please use the 'new' operator, this DOM object constructor cannot be called as a function.");var args=Array.prototype.slice.call(arguments);if(args.length>0&&!(input instanceof OrigRequest)){var abs=isLoopback(""+input);if(abs)args[0]=abs;}var init=args[1];if(args.length>1&&init&&typeof init==="object"&&typeof init.referrer==="string"&&init.referrer&&init.referrer!=="about:client"){var ref=isLoopback(init.referrer);if(ref)args[1]=Object.assign({},init,{referrer:ref});}return Reflect.construct(OrigRequest,args,new.target);};PatchedRequest.prototype=OrigRequest.prototype;Object.setPrototypeOf(PatchedRequest,OrigRequest);window.Request=PatchedRequest;}var origFetch=window.fetch?window.fetch.bind(window):null;var reqUrlDesc=OrigRequest?Object.getOwnPropertyDescriptor(OrigRequest.prototype,"url"):null;var reqUrlGet=reqUrlDesc&&reqUrlDesc.get?reqUrlDesc.get:null;window.fetch=function(input,init){var isReq=Boolean(OrigRequest&&input instanceof OrigRequest);var raw=isReq&&reqUrlGet?reqUrlGet.call(input):(typeof input==="string"?input:String(input));if(origFetch&&/^(?:data|blob):/i.test(raw.trim()))return origFetch(isReq?input:raw,init);var resolved=isLoopback(raw);if(!resolved)return Promise.reject(new TypeError("Direct network access is blocked in sandbox preview"));return bridgeRequest(resolved,input,init,false).then(toResponse);};var OrigWS=window.WebSocket;if(OrigWS){var PatchedWS=function(url,protocols){var wsUrl=isLoopbackWs(String(url));if(!wsUrl){try{wsUrl=new URL(String(url),cfg.baseUrl).href;}catch(e){wsUrl=String(url);}}var et=new EventTarget();Object.defineProperties(et,{url:{value:wsUrl},readyState:{get:function(){return 0;}},protocol:{value:Array.isArray(protocols)?(protocols[0]||""):(protocols||"")},extensions:{value:""},bufferedAmount:{value:0},binaryType:{value:"blob",writable:true},CONNECTING:{value:0},OPEN:{value:1},CLOSING:{value:2},CLOSED:{value:3},onopen:{value:null,writable:true},onmessage:{value:null,writable:true},onerror:{value:null,writable:true},onclose:{value:null,writable:true},send:{value:function(){}},close:{value:function(){}}});return et;};PatchedWS.prototype=OrigWS.prototype;PatchedWS.CONNECTING=0;PatchedWS.OPEN=1;PatchedWS.CLOSING=2;PatchedWS.CLOSED=3;window.WebSocket=PatchedWS;}var OrigES=window.EventSource;if(OrigES){var PatchedES=function(url,init){var esUrl=String(url);try{esUrl=new URL(String(url),cfg.baseUrl).href;}catch(e){}var et=new EventTarget();Object.defineProperties(et,{url:{value:esUrl},readyState:{get:function(){return 2;}},withCredentials:{value:Boolean(init&&init.withCredentials)},CONNECTING:{value:0},OPEN:{value:1},CLOSED:{value:2},onopen:{value:null,writable:true},onmessage:{value:null,writable:true},onerror:{value:null,writable:true},close:{value:function(){}}});return et;};PatchedES.prototype=OrigES.prototype;PatchedES.CONNECTING=0;PatchedES.OPEN=1;PatchedES.CLOSED=2;window.EventSource=PatchedES;}var NavP=window.Navigator&&window.Navigator.prototype;if(NavP&&typeof NavP.sendBeacon==="function"){try{Object.defineProperty(NavP,"sendBeacon",{value:function(){return false;},writable:false,configurable:false});}catch(e){}}if(typeof navigator!=="undefined"&&typeof navigator.sendBeacon==="function"){try{Object.defineProperty(navigator,"sendBeacon",{value:function(){return false;},writable:false,configurable:false});}catch(e){}}var XHR=window.XMLHttpRequest;if(XHR){function failXhr(x){Object.defineProperties(x,{readyState:{value:4,configurable:true},status:{value:0,configurable:true}});x.dispatchEvent(new Event("readystatechange"));x.dispatchEvent(new ProgressEvent("error"));x.dispatchEvent(new ProgressEvent("loadend"));}XHR.prototype.open=function(m,u,async){if(async===false)throw new Error("Synchronous XMLHttpRequest is blocked in sandbox preview");if(this.__jsf){this.__jsf.aborted=true;}if(this.__jsfBlocked){this.__jsfBlocked.aborted=true;}var trimmed=String(u).trim();var res=/^(?:data|blob):/i.test(trimmed)?trimmed:isLoopback(trimmed);this.__jsf=res?{m:String(m||"GET"),u:res,h:[],aborted:false}:null;this.__jsfBlocked=null;};XHR.prototype.setRequestHeader=function(k,v){if(this.__jsf){this.__jsf.h.push([String(k),String(v)]);}};XHR.prototype.abort=function(){if(this.__jsf){this.__jsf.aborted=true;}if(this.__jsfBlocked){this.__jsfBlocked.aborted=true;}};XHR.prototype.send=function(body){var st=this.__jsf;var self=this;if(this.__jsfBlocked){this.__jsfBlocked.aborted=true;this.__jsfBlocked=null;}if(!st){var blk={aborted:false};this.__jsfBlocked=blk;Promise.resolve().then(function(){if(blk.aborted)return;failXhr(self);});return;}var meth=st.m.toUpperCase();var reqInit={method:st.m,headers:st.h};if(meth!=="GET"&&meth!=="HEAD"&&body!==undefined&&body!==null)reqInit.body=body;window.fetch(st.u,reqInit).then(function(r){if(st.aborted)return;return r.arrayBuffer().then(function(buf){if(st.aborted)return;var rt=self.responseType||"";var val,txt="";if(rt===""||rt==="text"){txt=new TextDecoder().decode(buf);val=txt;}else if(rt==="arraybuffer"){val=buf;}else if(rt==="blob"){val=new Blob([buf],{type:r.headers.get("content-type")||""});}else if(rt==="json"){try{val=JSON.parse(new TextDecoder().decode(buf));}catch(e){val=null;}}var rawHdrs=[];r.headers.forEach(function(v,k){rawHdrs.push(k+": "+v);});Object.defineProperties(self,{readyState:{value:4,configurable:true},status:{value:r.status,configurable:true},statusText:{value:r.statusText||"",configurable:true},responseURL:{value:r.url||st.u,configurable:true},response:{value:val,configurable:true},responseText:{get:function(){return txt;},configurable:true},getResponseHeader:{value:function(n){return r.headers.get(n);},configurable:true},getAllResponseHeaders:{value:function(){return rawHdrs.join("\r\n");},configurable:true}});self.dispatchEvent(new Event("readystatechange"));self.dispatchEvent(new ProgressEvent("load",{loaded:buf.byteLength,total:buf.byteLength}));self.dispatchEvent(new ProgressEvent("loadend",{loaded:buf.byteLength,total:buf.byteLength}));});}).catch(function(){if(st.aborted)return;failXhr(self);});};}var ImgP=window.HTMLImageElement&&window.HTMLImageElement.prototype;var imgDesc=ImgP?Object.getOwnPropertyDescriptor(ImgP,"src"):null;if(ImgP&&imgDesc&&imgDesc.set&&imgDesc.get){var origImgSet=imgDesc.set,origImgGet=imgDesc.get,origImgSetAttr=ImgP.setAttribute;var extMimes={".svg":"image/svg+xml",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".gif":"image/gif",".webp":"image/webp",".avif":"image/avif",".ico":"image/x-icon"};function safeImgMime(ct,u){var m=(ct||"").split(";")[0].trim().toLowerCase();if(m&&m!=="application/octet-stream"&&/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i.test(m))return m;try{var pn=new URL(u).pathname.toLowerCase(),di=pn.lastIndexOf(".");if(di>=0&&extMimes[pn.slice(di)])return extMimes[pn.slice(di)];}catch(e){}return(m&&/^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i.test(m))?m:"application/octet-stream";}function loadImg(el,v){var n=(el.__jsfImgSeq||0)+1;el.__jsfImgSeq=n;var s=String(v||"").trim();if(!s||/^(?:data|blob):/i.test(s))return false;var res=isLoopback(s);if(!res)return false;el.__jsfImgSrc=res;window.fetch(res,{headers:[["Accept","image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"],["Sec-Fetch-Dest","image"]]}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);var mime=safeImgMime(r.headers.get("content-type"),res);if(mime==="text/html"||mime==="application/xhtml+xml")throw new Error("HTML response");return r.arrayBuffer().then(function(ab){if(el.__jsfImgSeq!==n)return;var u8=new Uint8Array(ab),bin="";for(var i=0;i<u8.byteLength;i+=8192){bin+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));}origImgSet.call(el,"data:"+mime+";base64,"+btoa(bin));});}).catch(function(){if(el.__jsfImgSeq!==n)return;el.dispatchEvent(new Event("error"));});return true;}Object.defineProperty(ImgP,"src",{configurable:true,enumerable:true,get:function(){return this.__jsfImgSrc||origImgGet.call(this);},set:function(v){if(!loadImg(this,v)){this.__jsfImgSrc="";origImgSet.call(this,v);}}});ImgP.setAttribute=function(k,v){if(String(k).toLowerCase()==="src"&&loadImg(this,v))return;if(String(k).toLowerCase()==="src")this.__jsfImgSrc="";return origImgSetAttr.call(this,k,v);};}document.addEventListener("click",function(e){if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a||a.target==="_blank"||a.hasAttribute("download"))return;var href=a.getAttribute("href")||"";if(!href||href.charAt(0)==="#"||/^(javascript|mailto|tel|data):/i.test(href))return;var resolved=isLoopback(href);if(resolved){e.preventDefault();window.parent.postMessage({type:"URL_CHANGED",path:resolved},"*");}});function formAttr(f,s,name,sname){return(s&&s.hasAttribute&&s.hasAttribute(sname))?s.getAttribute(sname):f.getAttribute(name);}function formValue(v){return typeof v==="string"?v:(v&&v.name)||"";}function submitForm(f,s){var tgt=(formAttr(f,s,"target","formtarget")||"").trim().toLowerCase();if(tgt&&tgt!=="_self"&&tgt!=="_top"&&tgt!=="_parent")return false;var action=isLoopback(formAttr(f,s,"action","formaction")||cfg.baseUrl);if(!action)return false;var method=(formAttr(f,s,"method","formmethod")||"get").trim().toLowerCase();if(method==="dialog")return false;var enctype=(formAttr(f,s,"enctype","formenctype")||"").trim().toLowerCase();var fd;try{fd=s?new FormData(f,s):new FormData(f);}catch(err){fd=new FormData(f);}if(method!=="post"){var u=new URL(action);var qs=new URLSearchParams();fd.forEach(function(v,k){qs.append(k,formValue(v));});u.search=qs.toString();window.parent.postMessage({type:"URL_CHANGED",path:u.href},"*");return true;}var init={method:"POST"};if(enctype==="multipart/form-data"){init.body=fd;}else if(enctype==="text/plain"){var lines=[];fd.forEach(function(v,k){lines.push(k+"="+formValue(v));});init.body=lines.join("\r\n");init.headers={"content-type":"text/plain"};}else{var ps=new URLSearchParams();fd.forEach(function(v,k){ps.append(k,formValue(v));});init.body=ps;}bridgeRequest(action,null,init,true).then(function(d){if(d.statusCode===204)return;if(d.statusCode===205){try{f.reset();}catch(e){}return;}window.parent.postMessage({type:"URL_CHANGED",path:d.url||action},"*");},function(){window.parent.postMessage({type:"URL_CHANGED",path:action},"*");});return true;}window.addEventListener("submit",function(e){if(e.defaultPrevented)return;var f=e.target;if(!f||String(f.tagName).toUpperCase()!=="FORM")return;if(submitForm(f,e.submitter||null))e.preventDefault();});var FormP=window.HTMLFormElement&&HTMLFormElement.prototype;if(FormP&&typeof FormP.submit==="function"){var origFormSubmit=FormP.submit;FormP.submit=function(){if(!submitForm(this,null))return origFormSubmit.call(this);};}})();</script>
+<html lang="zh-Hant"><head><style data-host-theme="">:root { --background: #FFFFFF; --foreground: #0A0A0C; --primary: #2F75C3; --primary-foreground: #FFFFFF; --secondary: rgb(10 10 12 / 0.06); --secondary-foreground: #3F3F46; --muted: rgb(10 10 12 / 0.038); --muted-foreground: #71717A; --placeholder: #8E8E95; --sidebar: #FAFAFA; --sidebar-secondary: rgb(10 10 12 / 0.075); --sidebar-muted: rgb(10 10 12 / 0.042); --content: #FFFFFF; --card: #FFFFFF; --card-border: rgb(10 10 12 / 0.07); --border: rgb(10 10 12 / 0.06); --code-foreground: color-mix(in oklab, #3F3F46 65%, #2F75C3); --link: #1d588e; --success: #58983f; --warning: #ac830b; --error: #f05151; --chart-1: #1d4ed8; --chart-2: #b45309; --chart-3: #15803d; --chart-4: #7e22ce; --chart-5: #be123c; --chart-6: #0369a1; --accent: #2F75C3; --font-family: "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --editor-font-family: 'Google Sans Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; --font-size: 14px; --theme-type: light; }</style><style>html, body { overflow: auto; }</style>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -4030,7 +4030,11 @@
     (() => {
       'use strict';
 
-      const PRISTINE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const PRISTINE_HTML = (() => {
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('meta[http-equiv="Content-Security-Policy"], script[data-jetski-sandbox-bridge], script[src]').forEach(el => el.remove());
+        return '<!DOCTYPE html>\n' + clone.outerHTML;
+      })();
 
       /* ================= CONSTANTS ================= */
       const STORAGE_KEY = 'zhuyin_duel_v1_state';
@@ -7214,23 +7218,46 @@
       }
 
       /* ================= MULTI-DEVICE ONLINE ROOM ENGINE (PeerJS + BroadcastChannel) ================= */
+      const PEER_ICE_CONFIG = {
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' }
+          ]
+        }
+      };
+
+      function getPeerCtor() {
+        return window.Peer || (window.peerjs && window.peerjs.Peer) || null;
+      }
+
       function loadPeerJsLib() {
-        if (window.Peer) return Promise.resolve(true);
+        if (getPeerCtor()) return Promise.resolve(true);
         if (peerJsLoadPromise) return peerJsLoadPromise;
         const urls = [
-          'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
-          'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
+          'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js',
+          'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',
+          'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'
         ];
         peerJsLoadPromise = new Promise(resolve => {
           let idx = 0;
           const tryNext = () => {
-            if (window.Peer) { resolve(true); return; }
-            if (idx >= urls.length) { resolve(false); return; }
+            if (getPeerCtor()) { resolve(true); return; }
+            if (idx >= urls.length) {
+              peerJsLoadPromise = null;
+              resolve(false);
+              return;
+            }
             const s = document.createElement('script');
             s.src = urls[idx++];
             s.async = true;
-            const timer = setTimeout(() => { s.remove(); tryNext(); }, 4000);
-            s.onload = () => { clearTimeout(timer); resolve(Boolean(window.Peer)); };
+            const timer = setTimeout(() => { s.remove(); tryNext(); }, 8000);
+            s.onload = () => {
+              clearTimeout(timer);
+              if (getPeerCtor()) resolve(true);
+              else { s.remove(); tryNext(); }
+            };
             s.onerror = () => { clearTimeout(timer); s.remove(); tryNext(); };
             document.head.appendChild(s);
           };
@@ -7852,14 +7879,15 @@
         // 2. Cross-device PeerJS WebRTC transport
         const ok = await loadPeerJsLib();
         if (!onlineSession.active || onlineSession.roomCode !== roomCode) return;
-        if (!ok || !window.Peer) {
+        const PeerCtor = getPeerCtor();
+        if (!ok || !PeerCtor) {
           document.getElementById('lobbyTransportStatus').textContent =
             '⚡ 本機雙分頁連線就緒（跨裝置點對點伺服器離線，請確認網路連線）';
           return;
         }
 
         try {
-          const peer = new window.Peer(`zhuyin-duel-v1-${roomCode}`);
+          const peer = new PeerCtor(`zhuyin-duel-v1-${roomCode}`, PEER_ICE_CONFIG);
           onlineSession.peer = peer;
           peer.on('open', () => {
             if (!onlineSession.active || onlineSession.roomCode !== roomCode) return;
@@ -8152,7 +8180,8 @@
         // 2. Cross-device PeerJS WebRTC transport
         const ok = await loadPeerJsLib();
         if (!onlineSession.active || onlineSession.roomCode !== roomCode) return;
-        if (!ok || !window.Peer) {
+        const PeerCtor = getPeerCtor();
+        if (!ok || !PeerCtor) {
           if (!onlineSession.connectedToHost) {
             document.getElementById('lobbyTransportStatus').textContent =
               '⚠️ 找不到同機房主，且無法載入點對點連線元件（請確認房號與網路）';
@@ -8161,7 +8190,7 @@
         }
 
         try {
-          const peer = new window.Peer();
+          const peer = new PeerCtor(undefined, PEER_ICE_CONFIG);
           onlineSession.peer = peer;
           peer.on('open', () => {
             if (!onlineSession.active || onlineSession.connectedToHost) return;
