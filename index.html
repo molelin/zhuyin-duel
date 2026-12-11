@@ -65,7 +65,7 @@
     }
 
     html, body {
-      height: 100%;
+      min-height: 100%;
       color-scheme: light;
       font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", system-ui, -apple-system, sans-serif;
       background-color: var(--bg-canvas);
@@ -116,7 +116,7 @@
 
     /* ================= LAYOUT ================= */
     .app-shell {
-      min-height: 100vh;
+      min-height: max(100vh, 720px);
       display: flex;
       flex-direction: column;
     }
@@ -1511,6 +1511,7 @@
     .tools-drawer-body {
       flex: 1;
       overflow-y: auto;
+      overscroll-behavior: contain;
       padding: 16px 18px 22px;
       display: flex;
       flex-direction: column;
@@ -1618,6 +1619,7 @@
     .drawer-list {
       flex: 1;
       overflow-y: auto;
+      overscroll-behavior: contain;
       padding: 12px 18px;
       display: flex;
       flex-direction: column;
@@ -1664,6 +1666,14 @@
     .cat-tag.cat-hinted { background: #e2e8f0; color: #334155; }
 
     /* ================= MODALS ================= */
+    html:has(.modal-overlay.open, .countdown-overlay.open, .highlight-overlay.open, .history-drawer.open, .tools-drawer.open),
+    body:has(.modal-overlay.open, .countdown-overlay.open, .highlight-overlay.open, .history-drawer.open, .tools-drawer.open),
+    html.modal-scroll-locked,
+    body.modal-scroll-locked {
+      overflow: hidden !important;
+      overscroll-behavior: none !important;
+    }
+
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -1674,6 +1684,7 @@
       justify-content: center;
       padding: 16px;
       z-index: 100;
+      overscroll-behavior: contain;
     }
 
     .modal-overlay.open {
@@ -1690,6 +1701,8 @@
       width: min(620px, 96vw);
       max-height: 92vh;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       background: var(--bg-surface);
       border-radius: 22px;
       box-shadow: var(--shadow-lg);
@@ -2012,13 +2025,6 @@
 
     .draw-result-info.show { display: block; }
 
-    .picker-tile.is-protected {
-      opacity: 0.38;
-      cursor: not-allowed;
-      border-style: dashed;
-      background: var(--bg-subtle);
-    }
-
     .counter-alert-box {
       padding: 16px 18px;
       border-radius: 16px;
@@ -2048,79 +2054,6 @@
       font-size: 0.94rem;
       color: var(--ink-primary);
       font-weight: 700;
-    }
-
-    /* Zhuyin Picker Modal */
-    .picker-section {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .picker-label {
-      font-size: 0.86rem;
-      font-weight: 800;
-      color: var(--ink-muted);
-    }
-
-    .picker-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .picker-tile {
-      position: relative;
-      width: 56px;
-      height: 56px;
-      border-radius: 12px;
-      background: var(--bg-canvas);
-      border: 2px solid var(--border-strong);
-      font-size: 1.7rem;
-      font-weight: 900;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .picker-tile:hover:not(:disabled) {
-      background: var(--ink-primary);
-      color: #ffffff;
-      border-color: var(--ink-primary);
-      transform: translateY(-2px);
-    }
-
-    .picker-tile.remove-mode:hover:not(:disabled) {
-      background: var(--red-main);
-      border-color: var(--red-main);
-      color: #ffffff;
-    }
-
-    .picker-tile.steal-new::after {
-      content: "搶";
-      position: absolute;
-      top: -6px;
-      right: -5px;
-      padding: 1px 4px;
-      border-radius: 5px;
-      background: var(--green-main);
-      color: #ffffff;
-      font-size: 0.62rem;
-      font-weight: 900;
-      line-height: 1.2;
-    }
-
-    .picker-tile.freeze-mode:hover:not(:disabled) {
-      background: #0284c7;
-      border-color: #0284c7;
-      color: #ffffff;
-    }
-
-    .picker-tile.freeze-mode.is-selected {
-      background: #0284c7;
-      border-color: #0369a1;
-      color: #ffffff;
-      box-shadow: 0 0 0 3px #bae6fd;
     }
 
     .random-pick-btn {
@@ -4145,7 +4078,7 @@
     }
 
     .online-join-team-row {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
     }
 
     .seat-chip {
@@ -4167,6 +4100,7 @@
 
     .seat-chip.seat-red.is-selected { background: var(--red-main); border-color: var(--red-dark); }
     .seat-chip.seat-blue.is-selected { background: var(--blue-main); border-color: var(--blue-dark); }
+    .seat-chip.seat-spectator.is-selected { background: #7c3aed; border-color: #6d28d9; }
 
     .room-code-input {
       letter-spacing: 0.28em;
@@ -4354,6 +4288,10 @@
     }
     .arena[data-mode="classic"][data-online-role="client"] .timer-card {
       justify-content: center;
+    }
+    .arena[data-mode="classic"][data-online-side="spectator"] .input-row {
+      opacity: 0.72;
+      pointer-events: none;
     }
 
     .online-pill {
@@ -6563,6 +6501,567 @@
       .rg-point { font-size: 0.85rem; padding: 7px 10px; }
       .rg-nav-btn { padding: 8px 12px; font-size: 0.86rem; }
     }
+
+    /* ================= MULTI-DEVICE ENHANCEMENTS (#3 #4 #5 #6 #7) ================= */
+    /* #3 Lobby Custom Team Name & Spectator Count Strip */
+    .lobby-custom-name-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1.5px solid var(--border-strong);
+    }
+    .lobby-custom-name-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--ink-secondary);
+    }
+    .lobby-custom-name-input-wrap {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+    .lobby-custom-name-input {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 10px !important;
+      font-size: 0.92rem !important;
+    }
+    .lobby-name-save-btn {
+      padding: 7px 13px !important;
+      font-size: 0.84rem !important;
+      white-space: nowrap;
+      background: var(--ink-primary) !important;
+      color: #ffffff !important;
+      border-color: var(--ink-primary) !important;
+    }
+    .lobby-spectator-strip {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      color: #5b21b6;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+    .lobby-spectator-strip.show { display: flex; }
+
+    /* #7 Mid-Game Non-Pausing QR Code Popover */
+    .midgame-qr-popover {
+      position: fixed;
+      top: 62px;
+      right: 16px;
+      width: 268px;
+      max-width: calc(100vw - 24px);
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid #93c5fd;
+      border-radius: 16px;
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.2), 0 4px 12px rgba(37, 99, 235, 0.1);
+      padding: 12px 14px 13px;
+      z-index: 960;
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      transform-origin: top right;
+    }
+    .midgame-qr-popover.open {
+      display: flex;
+      animation: midQrPopIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes midQrPopIn {
+      0% { opacity: 0; transform: translateY(-8px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .midgame-qr-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .midgame-qr-title {
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: #1e3a8a;
+    }
+    .midgame-qr-close {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      font-size: 0.85rem;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .midgame-qr-close:hover { background: #e2e8f0; color: var(--ink-primary); }
+    .midgame-qr-svg {
+      width: 152px;
+      height: 152px;
+      margin: 0 auto;
+      padding: 6px;
+      background: #ffffff;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-subtle);
+    }
+    .midgame-qr-svg svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .midgame-qr-code-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .midgame-qr-code-val {
+      font-size: 1.38rem;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      color: #1d4ed8;
+      font-variant-numeric: tabular-nums;
+    }
+    .midgame-qr-status {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+    .midgame-qr-chip {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+    .midgame-qr-chip.is-on {
+      background: #ecfdf5;
+      color: #166534;
+      border-color: #86efac;
+    }
+    .midgame-qr-chip.is-spec {
+      background: #f5f3ff;
+      color: #6d28d9;
+      border-color: #ddd6fe;
+    }
+    .midgame-qr-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .midgame-qr-actions .tool-btn {
+      justify-content: center;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+    }
+    .midgame-qr-note {
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    /* #5 Danger Red Edge Pulse & Tactile Edge Impact Flash */
+    .danger-vignette-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 820;
+      opacity: 0;
+      box-shadow: inset 0 0 58px 14px rgba(220, 38, 38, 0.44), inset 0 0 18px 4px rgba(239, 68, 68, 0.32);
+      transition: opacity 0.35s ease;
+    }
+    .danger-vignette-overlay.is-danger {
+      opacity: 1;
+      animation: dangerEdgePulse 1.35s ease-in-out infinite;
+    }
+    .danger-vignette-overlay.is-ambient {
+      opacity: 1;
+      box-shadow: inset 0 0 42px 8px rgba(220, 38, 38, 0.24);
+      animation: dangerAmbientPulse 1.9s ease-in-out infinite;
+    }
+    @keyframes dangerEdgePulse {
+      0%, 100% { opacity: 0.42; }
+      50% { opacity: 0.94; }
+    }
+    @keyframes dangerAmbientPulse {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 0.72; }
+    }
+
+    .impact-flash-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1190;
+      opacity: 0;
+      box-shadow: inset 0 0 0 0 transparent;
+    }
+    .impact-flash-overlay.is-flashing {
+      animation: impactEdgeFlash 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes impactEdgeFlash {
+      0% { opacity: 0; box-shadow: inset 0 0 65px 18px var(--flash-color, rgba(239, 68, 68, 0.6)); }
+      22% { opacity: 1; box-shadow: inset 0 0 72px 22px var(--flash-color, rgba(239, 68, 68, 0.65)); }
+      100% { opacity: 0; box-shadow: inset 0 0 28px 4px var(--flash-color, rgba(239, 68, 68, 0)); }
+    }
+
+    /* #4 Victim First-Person Card Hit VFX */
+    .victim-card-fx-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1205;
+      overflow: hidden;
+    }
+    .vfx-fp-ink-blob {
+      position: fixed;
+      left: var(--x);
+      top: var(--y);
+      width: var(--sz, 160px);
+      height: var(--sz, 160px);
+      transform: translate(-50%, -50%) scale(0.2);
+      opacity: 0;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+      animation: fpInkSplash 1.48s cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s) forwards;
+    }
+    .vfx-fp-ink-drip {
+      transform-box: fill-box;
+      transform-origin: top center;
+      animation: fpInkDrip 1.35s ease-in var(--delay, 0s) forwards;
+    }
+    @keyframes fpInkSplash {
+      0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.18) rotate(var(--rot, 0deg)); }
+      14%  { opacity: var(--peak, 0.92); transform: translate(-50%, -50%) scale(1.06) rotate(var(--rot, 0deg)); }
+      32%  { opacity: var(--peak, 0.88); transform: translate(-50%, -48%) scale(1) rotate(var(--rot, 0deg)); }
+      100% { opacity: 0; transform: translate(-50%, -26%) scale(0.98) rotate(var(--rot, 0deg)); }
+    }
+    @keyframes fpInkDrip {
+      0%   { transform: scaleY(0.15); }
+      25%  { transform: scaleY(0.6); }
+      100% { transform: scaleY(1.9) translateY(14px); }
+    }
+
+    .vfx-fp-frost-frame {
+      position: fixed;
+      inset: 0;
+      opacity: 0;
+      box-shadow:
+        inset 0 0 64px 20px rgba(56, 189, 248, 0.56),
+        inset 0 0 22px 6px rgba(224, 242, 254, 0.82);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(186, 230, 253, 0.55) 0%, transparent 34%),
+        radial-gradient(circle at 100% 0%, rgba(186, 230, 253, 0.55) 0%, transparent 34%),
+        radial-gradient(circle at 0% 100%, rgba(186, 230, 253, 0.52) 0%, transparent 34%),
+        radial-gradient(circle at 100% 100%, rgba(186, 230, 253, 0.52) 0%, transparent 34%);
+      animation: fpFrostFlash 1.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .vfx-fp-frost-frame.is-subtle {
+      box-shadow: inset 0 0 38px 10px rgba(56, 189, 248, 0.32);
+    }
+    @keyframes fpFrostFlash {
+      0%   { opacity: 0; transform: scale(1.03); }
+      15%  { opacity: 1; transform: scale(1); }
+      65%  { opacity: 0.78; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1); }
+    }
+    .vfx-fp-ice-shard {
+      position: fixed;
+      font-size: var(--sz, 1.5rem);
+      opacity: 0;
+      text-shadow: 0 2px 10px rgba(14, 165, 233, 0.6);
+      animation: fpIceShardPop 1.35s ease-out var(--delay, 0s) forwards;
+    }
+    @keyframes fpIceShardPop {
+      0%   { opacity: 0; transform: scale(0.3) rotate(-25deg); }
+      20%  { opacity: 0.95; transform: scale(1.12) rotate(0deg); }
+      75%  { opacity: 0.75; transform: scale(1) rotate(8deg); }
+      100% { opacity: 0; transform: scale(0.85) translateY(8px) rotate(14deg); }
+    }
+
+    /* SWIRL Slot-Machine Tile Flip */
+    .zy-tile.is-swirl-flip {
+      animation: zySwirlSlotFlip 0.54s cubic-bezier(0.22, 1, 0.36, 1) var(--swirl-delay, 0ms) both;
+    }
+    @keyframes zySwirlSlotFlip {
+      0%   { transform: perspective(360px) rotateY(0deg) scale(1); }
+      35%  { transform: perspective(360px) rotateY(195deg) scale(0.86); filter: brightness(1.12); }
+      72%  { transform: perspective(360px) rotateY(380deg) scale(1.06); }
+      100% { transform: perspective(360px) rotateY(360deg) scale(1); filter: none; }
+    }
+
+    /* #6 Spectator Cheer Bar & Non-Intrusive Edge Cheer FX */
+    .spectator-cheer-bar {
+      position: fixed;
+      left: 50%;
+      bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      transform: translateX(-50%);
+      z-index: 860;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+      max-width: calc(100vw - 20px);
+    }
+    .spectator-cheer-bar.show {
+      display: inline-flex;
+      animation: midQrPopIn 0.2s ease-out both;
+    }
+    .cheer-team-toggle {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      padding: 2px;
+      border: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+    .cheer-team-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: var(--ink-secondary);
+      background: transparent;
+      max-width: 88px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+    .cheer-team-btn.is-red.is-active {
+      background: var(--red-main);
+      color: #ffffff;
+    }
+    .cheer-team-btn.is-blue.is-active {
+      background: var(--blue-main);
+      color: #ffffff;
+    }
+    .cheer-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+    }
+    .cheer-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .cheer-send-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--ink-primary);
+      font-size: 0.82rem;
+      font-weight: 900;
+      white-space: nowrap;
+      transition: transform 0.12s, background 0.14s, opacity 0.15s;
+    }
+    .cheer-send-btn:hover:not(:disabled) {
+      background: #f8fafc;
+      transform: translateY(-1px);
+    }
+    .cheer-send-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+    .cheer-send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .cheer-fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 840;
+      overflow: hidden;
+    }
+    .cheer-edge-pill {
+      position: fixed;
+      top: var(--y);
+      left: var(--x);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      white-space: nowrap;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1.5px solid var(--bd, #fca5a5);
+      color: var(--col, #dc2626);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      opacity: 0;
+      animation: cheerFloatEdge 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .cheer-edge-heart {
+      position: fixed;
+      top: var(--y);
+      left: var(--x);
+      font-size: var(--sz, 1.15rem);
+      opacity: 0;
+      animation: cheerHeartRise 1.65s ease-out var(--delay, 0s) forwards;
+    }
+    .cheer-corner-spark {
+      position: fixed;
+      top: var(--y);
+      left: var(--x);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--col, #f59e0b);
+      box-shadow: 0 0 8px var(--col, #f59e0b);
+      opacity: 0;
+      animation: cheerMiniBurst 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes cheerFloatEdge {
+      0%   { opacity: 0; transform: translate(0, 14px) scale(0.84); }
+      18%  { opacity: 0.85; transform: translate(var(--sway, 0px), -6px) scale(1); }
+      75%  { opacity: 0.72; transform: translate(calc(var(--sway, 0px) * -0.5), -58px) scale(0.98); }
+      100% { opacity: 0; transform: translate(0, -86px) scale(0.92); }
+    }
+    @keyframes cheerHeartRise {
+      0%   { opacity: 0; transform: translate(0, 10px) scale(0.6); }
+      18%  { opacity: 0.84; transform: translate(var(--sway, 8px), -14px) scale(1.05); }
+      65%  { opacity: 0.68; transform: translate(calc(var(--sway, 8px) * -0.7), -62px) scale(0.96); }
+      100% { opacity: 0; transform: translate(var(--sway, 4px), -96px) scale(0.84); }
+    }
+    @keyframes cheerMiniBurst {
+      0%   { opacity: 0; transform: translate(0, 0) scale(0.4); }
+      18%  { opacity: 0.9; transform: translate(calc(var(--dx) * 0.45), calc(var(--dy) * 0.45)) scale(1.1); }
+      100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 12px)) scale(0.35); }
+    }
+
+    @media (max-width: 640px) {
+      .spectator-cheer-bar {
+        gap: 5px;
+        padding: 6px 8px;
+      }
+      .cheer-team-btn {
+        padding: 5px 8px;
+        font-size: 0.74rem;
+        max-width: 70px;
+      }
+      .cheer-send-btn {
+        padding: 6px 9px;
+        font-size: 0.78rem;
+      }
+      .midgame-qr-popover {
+        top: 56px;
+        right: 10px;
+        width: 248px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .danger-vignette-overlay.is-danger,
+      .danger-vignette-overlay.is-ambient { animation: none; opacity: 0.55; }
+      .zy-tile.is-swirl-flip { animation-duration: 0.15s; }
+    }
+
+    /* ================= STREAMLINED UI POLISH ================= */
+    .tools-ref-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .tools-ref-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 9px 6px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-subtle);
+      background: #ffffff;
+      color: var(--ink-primary);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-align: center;
+      line-height: 1.25;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+    }
+    .tools-ref-chip:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .tools-ref-chip .ref-ico { font-size: 1.05rem; }
+    .tools-ref-chip .ref-sub { font-size: 0.68rem; color: var(--ink-muted); font-weight: 700; }
+
+    .setup-box > * {
+      flex-shrink: 0;
+    }
+    .setup-advanced-details {
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 14px;
+      background: #fafaf8;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .setup-advanced-summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 13px;
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: var(--ink-secondary);
+      user-select: none;
+    }
+    .setup-advanced-summary::-webkit-details-marker { display: none; }
+    .setup-advanced-summary::after {
+      content: '▾';
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+      transition: transform 0.18s ease;
+    }
+    .setup-advanced-details[open] .setup-advanced-summary::after {
+      transform: rotate(180deg);
+    }
+    .setup-advanced-summary:hover {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+    .setup-advanced-body {
+      padding: 4px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    @media (max-width: 760px) {
+      #btnFullscreen { display: none !important; }
+      #btnToggleMute .tool-btn-label,
+      #btnToggleBgm .tool-btn-label { display: none; }
+      #btnToggleMute,
+      #btnToggleBgm {
+        padding-left: 9px;
+        padding-right: 9px;
+        min-width: 38px;
+        justify-content: center;
+      }
+    }
   
   </style>
   <meta property="og:title" content="拼字對決｜注音雙隊對戰系統">
@@ -6590,11 +7089,11 @@
       </div>
 
       <nav class="toolbar-actions" aria-label="主控工具">
-        <button id="btnToggleMute" class="tool-btn" type="button" title="切換音效開關">
-          🔊 音效開
+        <button id="btnToggleMute" class="tool-btn" type="button" title="切換音效開關" aria-label="切換音效開關">
+          <span class="tool-btn-ico">🔊</span><span class="tool-btn-label"> 音效開</span>
         </button>
-        <button id="btnToggleBgm" class="tool-btn" type="button" title="切換熱血對戰背景音樂">
-          🎵 音樂開
+        <button id="btnToggleBgm" class="tool-btn" type="button" title="切換熱血對戰背景音樂" aria-label="切換背景音樂">
+          <span class="tool-btn-ico">🎵</span><span class="tool-btn-label"> 音樂開</span>
         </button>
         <button id="btnFullscreen" class="tool-btn" type="button" title="切換全螢幕投影">
           ⛶ 全螢幕
@@ -6794,7 +7293,7 @@
           <div id="validationPanel" class="validation-panel" role="status" aria-live="polite"></div>
         </div>
 
-        <!-- Collapsible Host Manual Override Controls (Backup for rare words / manual judge) -->
+        <!-- Collapsible Host Manual Override Controls (Streamlined 3-button backup) -->
         <details id="hostManualDetails" class="host-manual-details">
           <summary class="host-manual-summary">
             <span>🎙️ 主持人手動介入（備用）</span>
@@ -6802,23 +7301,15 @@
           </summary>
           <div id="judgeNormalGroup" class="judge-stack">
             <button id="btnPassNormal" class="judge-btn normal-pass" type="button">
-              <span>✅ 一般通過</span>
+              <span>✅ 強制一般通過</span>
               <span class="judge-sub">+1 分 ＋ 1 注音</span>
             </button>
             <button id="btnPassIdiom" class="judge-btn idiom-pass" type="button">
-              <span id="btnPassIdiomLabel">🌟 成語通過</span>
+              <span id="btnPassIdiomLabel">🌟 強制成語通過</span>
               <span class="judge-sub">+3 分 ＋ 1 注音</span>
             </button>
-            <button id="btnPassBible" class="judge-btn bible-pass" type="button">
-              <span id="btnPassBibleLabel">✝️ 聖經詞通過</span>
-              <span class="judge-sub">+1 分 ＋ 注音 ＋ 卡</span>
-            </button>
-            <button id="btnPassHinted" class="judge-btn hinted-pass" type="button" style="display:none;">
-              <span>🛡️ 提示答案過關（免扣分）</span>
-              <span class="judge-sub">+0 分・無獎勵</span>
-            </button>
             <button id="btnFailNormal" class="judge-btn fail-btn" type="button">
-              <span>❌ 造詞失敗／超時</span>
+              <span>❌ 判造詞失敗／超時</span>
               <span class="judge-sub">-1 分・不扣注音</span>
             </button>
           </div>
@@ -6908,14 +7399,7 @@
     </div>
     <div class="tools-drawer-body">
       <div class="tools-section">
-        <div class="tools-section-label">查詢與紀錄</div>
-        <button id="btnDrawerHostProxy" class="drawer-action-btn" type="button" style="display:none;">
-          <div class="drawer-action-top">
-            <span id="drawerHostProxyTitle">🔒 主持人代操模式：關閉</span>
-            <span id="drawerHostProxyBadge" class="drawer-count-pill">防誤觸</span>
-          </div>
-          <span class="drawer-action-desc">隊員手機斷線或需要幫忙時，開啟即可由房主端代點功能卡與輸入作答</span>
-        </button>
+        <div class="tools-section-label">規則與紀錄</div>
         <button id="btnOpenRulesGuide" class="drawer-action-btn" type="button">
           <div class="drawer-action-top">
             <span>📋 本場規則圖解說明</span>
@@ -6928,7 +7412,7 @@
             <span>🃏 功能卡圖鑑與動畫示範</span>
             <span>獨立頁</span>
           </div>
-          <span class="drawer-action-desc">直接查看所有功能卡，點卡片隨時看動畫與聽音效</span>
+          <span class="drawer-action-desc">查看所有功能卡，點卡片隨時看動畫與聽音效</span>
         </button>
         <button id="btnOpenHistory" class="drawer-action-btn" type="button">
           <div class="drawer-action-top">
@@ -6937,27 +7421,27 @@
           </div>
           <span class="drawer-action-desc">檢視或搜尋本場所有已使用詞語</span>
         </button>
-        <button id="btnDictLink" class="drawer-action-btn" type="button">
-          <div class="drawer-action-top">
-            <span>📖 教育部重編國語辭典</span>
-            <span>↗</span>
-          </div>
-          <span class="drawer-action-desc">開新分頁查詢（自動帶入目前輸入框詞語）</span>
-        </button>
-        <button id="btnDictConcisedLink" class="drawer-action-btn" type="button">
-          <div class="drawer-action-top">
-            <span>📚 教育部國語辭典簡編本</span>
-            <span>↗</span>
-          </div>
-          <span class="drawer-action-desc">開新分頁查詢現代常用國語辭典（自動帶入詞語）</span>
-        </button>
-        <button id="btnBibleLink" class="drawer-action-btn" type="button">
-          <div class="drawer-action-top">
-            <span>✝️ 信望愛和合本聖經</span>
-            <span>↗</span>
-          </div>
-          <span class="drawer-action-desc">開新分頁檢索（若輸入框有詞語會自動複製）</span>
-        </button>
+      </div>
+
+      <div class="tools-section">
+        <div class="tools-section-label">外部查詞捷徑</div>
+        <div class="tools-ref-grid">
+          <button id="btnDictLink" class="tools-ref-chip" type="button" title="開啟教育部重編國語辭典查詢">
+            <span class="ref-ico">📖</span>
+            <span>重編辭典</span>
+            <span class="ref-sub">教育部 ↗</span>
+          </button>
+          <button id="btnDictConcisedLink" class="tools-ref-chip" type="button" title="開啟教育部國語辭典簡編本查詢">
+            <span class="ref-ico">📚</span>
+            <span>簡編辭典</span>
+            <span class="ref-sub">教育部 ↗</span>
+          </button>
+          <button id="btnBibleLink" class="tools-ref-chip" type="button" title="開啟信望愛和合本聖經檢索">
+            <span class="ref-ico">✝️</span>
+            <span>和合本聖經</span>
+            <span class="ref-sub">信望愛 ↗</span>
+          </button>
+        </div>
       </div>
 
       <div class="tools-section">
@@ -6968,17 +7452,11 @@
           </div>
           <span class="drawer-action-desc">結束比賽並顯示最終比分結算表</span>
         </button>
-        <button id="btnDownloadOffline" class="drawer-action-btn" type="button">
+        <button id="btnOpenOfflineExport" class="drawer-action-btn" type="button">
           <div class="drawer-action-top">
-            <span>💾 下載離線遊玩檔（index.html）</span>
+            <span>💾 離線下載／匯出原始碼</span>
           </div>
-          <span class="drawer-action-desc">儲存到電腦「下載」資料夾，可直接雙擊離線遊玩或上傳 GitHub</span>
-        </button>
-        <button id="btnCopyOfflineHtml" class="drawer-action-btn" type="button">
-          <div class="drawer-action-top">
-            <span>📋 複製完整 HTML 原始碼（貼上 GitHub）</span>
-          </div>
-          <span class="drawer-action-desc">免下載檔案！複製後直接到 GitHub「Create new file → index.html」貼上即可</span>
+          <span class="drawer-action-desc">下載單檔 index.html 離線遊玩，或一鍵複製貼上 GitHub</span>
         </button>
       </div>
     </div>
@@ -7044,6 +7522,7 @@
             <div class="online-join-team-row">
               <button id="btnJoinTeamRed" class="seat-chip seat-red is-selected" type="button">🔴 加入紅隊</button>
               <button id="btnJoinTeamBlue" class="seat-chip seat-blue" type="button">🔵 加入藍隊</button>
+              <button id="btnJoinTeamSpectator" class="seat-chip seat-spectator" type="button">👀 觀戰應援</button>
             </div>
           </div>
         </div>
@@ -7074,54 +7553,62 @@
           <label class="field-label" for="inputSupplyInterval">卡關小幫手補給秒數（0 = 關閉）</label>
           <input id="inputSupplyInterval" class="field-input" type="number" min="0" max="120" value="20">
         </div>
-        <div class="setup-counts-row">
-          <div class="field-group">
-            <label class="field-label" for="inputCountInitials">開局聲母（預設 6）</label>
-            <input id="inputCountInitials" class="field-input" type="number" min="1" max="21" value="6">
+      </div>
+
+      <details id="setupAdvancedDetails" class="setup-advanced-details">
+        <summary class="setup-advanced-summary">
+          <span>⚙️ 進階規則與選配（注音張數 6/2/4・選配開關）</span>
+        </summary>
+        <div class="setup-advanced-body">
+          <div class="setup-counts-row">
+            <div class="field-group">
+              <label class="field-label" for="inputCountInitials">開局聲母（預設 6）</label>
+              <input id="inputCountInitials" class="field-input" type="number" min="1" max="21" value="6">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="inputCountMedials">開局介音（預設 2）</label>
+              <input id="inputCountMedials" class="field-input" type="number" min="0" max="3" value="2">
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="inputCountFinals">開局韻母（預設 4）</label>
+              <input id="inputCountFinals" class="field-input" type="number" min="1" max="13" value="4">
+            </div>
           </div>
-          <div class="field-group">
-            <label class="field-label" for="inputCountMedials">開局介音（預設 2）</label>
-            <input id="inputCountMedials" class="field-input" type="number" min="0" max="3" value="2">
-          </div>
-          <div class="field-group">
-            <label class="field-label" for="inputCountFinals">開局韻母（預設 4）</label>
-            <input id="inputCountFinals" class="field-input" type="number" min="1" max="13" value="4">
+
+          <div id="setupToggleList" class="toggle-list">
+            <label class="toggle-row">
+              <span class="toggle-row-text">
+                <span class="toggle-title">🔥 開啟「落後追趕機制」（選配）</span>
+                <span id="descComebackDraw" class="toggle-desc">落後 3 分以上時，過關可額外抽卡</span>
+              </span>
+              <input id="chkComebackDraw" class="toggle-checkbox" type="checkbox">
+            </label>
+
+            <label class="toggle-row mode-classic-only">
+              <span class="toggle-row-text">
+                <span class="toggle-title">➖ 允許分數扣至負分（選配）</span>
+                <span class="toggle-desc">關閉時最低扣至 0 分</span>
+              </span>
+              <input id="chkAllowNegative" class="toggle-checkbox" type="checkbox">
+            </label>
+
+            <label class="toggle-row mode-classic-only">
+              <span class="toggle-row-text">
+                <span class="toggle-title">⏰ 超時歸零自動扣 1 分並換隊（選配）</span>
+                <span class="toggle-desc">關閉時由主持人手動確認超時</span>
+              </span>
+              <input id="chkAutoTimeout" class="toggle-checkbox" type="checkbox">
+            </label>
           </div>
         </div>
-      </div>
-
-      <div id="setupToggleList" class="toggle-list">
-        <label class="toggle-row">
-          <span class="toggle-row-text">
-            <span class="toggle-title">🔥 開啟「落後追趕機制」（選配）</span>
-            <span id="descComebackDraw" class="toggle-desc">落後 3 分以上時，過關可額外抽卡</span>
-          </span>
-          <input id="chkComebackDraw" class="toggle-checkbox" type="checkbox">
-        </label>
-
-        <label class="toggle-row mode-classic-only">
-          <span class="toggle-row-text">
-            <span class="toggle-title">➖ 允許分數扣至負分（選配）</span>
-            <span class="toggle-desc">關閉時最低扣至 0 分</span>
-          </span>
-          <input id="chkAllowNegative" class="toggle-checkbox" type="checkbox">
-        </label>
-
-        <label class="toggle-row mode-classic-only">
-          <span class="toggle-row-text">
-            <span class="toggle-title">⏰ 超時歸零自動扣 1 分並換隊（選配）</span>
-            <span class="toggle-desc">關閉時由主持人手動確認超時</span>
-          </span>
-          <input id="chkAutoTimeout" class="toggle-checkbox" type="checkbox">
-        </label>
-      </div>
+      </details>
 
       <div class="cta-row">
         <button id="btnResumeSaved" class="secondary-cta" type="button" style="display:none;">
           繼續上次對局
         </button>
         <button id="btnStartGame" class="primary-cta" type="button">
-          🚀 開始新對戰（隨機抽注音）
+          🚀 開始新對戰
         </button>
       </div>
     </div>
@@ -7200,6 +7687,16 @@
             <div id="lobbySlotBlue" class="lobby-slot slot-blue">
               <div id="lobbySlotBlueName" class="lobby-slot-name">🔵 藍隊</div>
               <div id="lobbySlotBlueStatus" class="lobby-slot-status">⏳ 等待加入...</div>
+            </div>
+          </div>
+
+          <div id="lobbySpectatorStrip" class="lobby-spectator-strip">👀 觀戰應援席：0 位觀眾已連線</div>
+
+          <div id="lobbyCustomNameRow" class="lobby-custom-name-row" style="display:none;">
+            <label class="lobby-custom-name-label" for="inputLobbyTeamName">✏️ 自訂本隊名稱（即時同步給房主與大螢幕）</label>
+            <div class="lobby-custom-name-input-wrap">
+              <input id="inputLobbyTeamName" class="field-input lobby-custom-name-input" type="text" maxlength="12" placeholder="輸入隊伍名稱（最多 12 字）" autocomplete="off">
+              <button id="btnLobbySaveTeamName" class="tool-btn lobby-name-save-btn" type="button">套用隊名</button>
             </div>
           </div>
 
@@ -7293,25 +7790,6 @@
     </div>
   </div>
 
-  <!-- ================= ZHUYIN PICKER MODAL (STEAL / FREEZE) ================= -->
-  <div id="pickerModal" class="modal-overlay" role="dialog" aria-modal="true">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h2 id="pickerModalTitle" class="modal-title">選擇注音符號</h2>
-      </div>
-      <p id="pickerModalSubtitle" style="font-size:0.95rem; color:var(--ink-secondary); font-weight:700;"></p>
-      <div id="pickerContent" style="display:flex; flex-direction:column; gap:14px;"></div>
-      <div id="pickerActions" class="cta-row">
-        <button id="btnCancelPicker" class="secondary-cta" type="button" style="display:none;">
-          ↩ 取消發動（退回手牌）
-        </button>
-        <button id="btnConfirmFreeze" class="primary-cta" type="button" style="display:none; background:#0284c7;">
-          ❄️ 確認冰封
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- ================= FINISH CONFIRM MODAL ================= -->
   <div id="finishConfirmModal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="modal-box" style="max-width:440px;">
@@ -7351,6 +7829,30 @@
     </div>
   </div>
 
+  <!-- ================= EXPORT OFFLINE HTML MODAL ================= -->
+  <div id="exportOfflineModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="exportOfflineTitle">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-header">
+        <h2 id="exportOfflineTitle" class="modal-title">💾 匯出獨立網頁檔（index.html）</h2>
+        <button id="btnCloseExportOffline" class="close-x" type="button" aria-label="關閉">✕</button>
+      </div>
+      <p id="exportOfflineHint" style="font-size:0.92rem; color:var(--ink-secondary); font-weight:700; line-height:1.6;">
+        已準備好乾淨的單一獨立檔（<span id="exportFileSizeBadge">index.html</span>）。若預覽視窗阻擋自動下載，請直接點擊下方綠色按鈕下載，或使用「複製完整 HTML」貼上 GitHub 覆蓋：
+      </p>
+      <div class="cta-row" style="flex-direction:column; gap:10px;">
+        <a id="exportDirectLink" class="primary-cta" href="#" download="index.html" style="text-align:center; text-decoration:none; background:linear-gradient(135deg, #059669, #10b981);">
+          💾 直接下載 index.html（也可按右鍵→另存連結）
+        </a>
+        <button id="btnExportModalCopy" class="secondary-cta" type="button">
+          📋 複製完整 HTML 原始碼（直接貼上 GitHub 覆蓋）
+        </button>
+      </div>
+      <div style="font-size:0.8rem; color:var(--ink-muted); font-weight:700; line-height:1.55; background:var(--surface-soft); padding:10px 12px; border-radius:10px; border:1px solid var(--border-subtle);">
+        💡 若仍在 AI Studio 預覽框內被瀏覽器封鎖下載，請先點預覽區右上角「在新分頁開啟」後再按下載，或直接點上方「📋 複製完整 HTML 原始碼」到 GitHub 編輯頁全選貼上，完全免下載！
+      </div>
+    </div>
+  </div>
+
   <div id="mobileZhuyinBar" class="mobile-zy-bar" aria-live="polite">
     <div class="mzy-top-row">
       <div class="mzy-top-left">
@@ -7364,7 +7866,44 @@
   </div>
 
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  <div id="cheerFxLayer" class="cheer-fx-layer" aria-hidden="true"></div>
+  <div id="dangerVignetteOverlay" class="danger-vignette-overlay" aria-hidden="true"></div>
+  <div id="impactFlashOverlay" class="impact-flash-overlay" aria-hidden="true"></div>
   <div id="vfxLayer" class="vfx-layer" aria-hidden="true"></div>
+  <div id="victimCardFxOverlay" class="victim-card-fx-overlay" aria-hidden="true"></div>
+
+  <!-- ================= MID-GAME NON-PAUSING QR CODE POPOVER (#7) ================= -->
+  <aside id="midGameQrPopover" class="midgame-qr-popover" aria-label="中途補掃加入房間 QR Code">
+    <div class="midgame-qr-head">
+      <div class="midgame-qr-title">📱 中途補掃 QR Code</div>
+      <button id="btnCloseMidGameQr" class="midgame-qr-close" type="button" aria-label="關閉補掃小卡">✕</button>
+    </div>
+    <div id="midGameQrSvg" class="midgame-qr-svg" role="img" aria-label="房間 QR Code"></div>
+    <div class="midgame-qr-code-row">
+      <span style="font-size:0.78rem; font-weight:800; color:var(--ink-muted);">房號</span>
+      <span id="midGameQrCode" class="midgame-qr-code-val">----</span>
+    </div>
+    <div id="midGameQrStatus" class="midgame-qr-status"></div>
+    <div class="midgame-qr-actions">
+      <button id="btnMidQrCopyCode" class="tool-btn" type="button">📋 複製房號</button>
+      <button id="btnMidQrCopyLink" class="tool-btn" type="button">🔗 複製連結</button>
+    </div>
+    <div class="midgame-qr-note">不暫停對戰，隊友斷線或觀眾隨時可補掃加入</div>
+  </aside>
+
+  <!-- ================= SPECTATOR CHEER BAR (#6) ================= -->
+  <div id="spectatorCheerBar" class="spectator-cheer-bar" role="region" aria-label="觀眾應援列">
+    <div class="cheer-team-toggle" role="group" aria-label="選擇應援隊伍">
+      <button id="btnCheerTeamRed" class="cheer-team-btn is-red is-active" type="button">🔴 紅隊</button>
+      <button id="btnCheerTeamBlue" class="cheer-team-btn is-blue" type="button">🔵 藍隊</button>
+    </div>
+    <span class="cheer-divider" aria-hidden="true"></span>
+    <div class="cheer-actions">
+      <button class="cheer-send-btn" type="button" data-cheer="cheer">📣 加油</button>
+      <button class="cheer-send-btn" type="button" data-cheer="firework">🎆 煙火</button>
+      <button class="cheer-send-btn" type="button" data-cheer="heart">❤️ 愛心</button>
+    </div>
+  </div>
 
   <!-- ================= FULLSCREEN 5-SECOND OPENING COUNTDOWN ================= -->
   <div id="countdownOverlay" class="countdown-overlay" role="dialog" aria-modal="true" aria-live="assertive">
@@ -7433,7 +7972,9 @@
 
       const PRISTINE_HTML = (() => {
         const clone = document.documentElement.cloneNode(true);
-        clone.querySelectorAll('meta[http-equiv="Content-Security-Policy"], script[data-jetski-sandbox-bridge], script[src]').forEach(el => el.remove());
+        clone.querySelectorAll(
+          'meta[http-equiv="Content-Security-Policy"], script[data-jetski-sandbox-bridge], script[src], script[type="module"], style[data-vite-dev-id], link[rel="modulepreload"]'
+        ).forEach(el => el.remove());
         return '<!DOCTYPE html>\n' + clone.outerHTML;
       })();
 
@@ -8585,7 +9126,7 @@
         role: null,              // 'host' | 'client' | null
         hostSeat: 'spectator',   // 'spectator' | 'red' | 'blue'
         hostProxyOverride: false,// Host emergency proxy toggle: unlocks both teams' cards & inputs
-        clientTeam: null,        // 'red' | 'blue' | null
+        clientTeam: null,        // 'red' | 'blue' | 'spectator' | null
         roomCode: '',
         clientId: `cli_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         peer: null,
@@ -8595,6 +9136,13 @@
         hostConn: null,          // DataConnection (client side)
         bc: null,                // BroadcastChannel (same-browser instant fallback)
         slots: { red: null, blue: null }, // null | 'host' | clientId
+        spectators: new Set(),   // clientId Set (host side)
+        spectatorCount: 0,       // synced spectator count for display
+        spectatorCheerTeam: 'red', // 'red' | 'blue'
+        lastCheerSentAt: 0,
+        cheerCooldownTimer: null,
+        hostCheerWindow: [],     // timestamps for global rate limit
+        hostCheerByClient: new Map(), // clientId -> last cheer timestamp
         pendingHostState: null,
         connectedToHost: false,
         reconnecting: false,
@@ -8783,6 +9331,7 @@
         try {
           const snapshot = {
             ...state,
+            savedAt: Date.now(),
             turn: { ...state.turn, timerRunning: false },
             undoStack: state.undoStack.slice(-15)
           };
@@ -9331,9 +9880,9 @@
 
         const isOnlineJoin = (selectedRtPlayType === 'online' && selectedOnlineAction === 'join');
         const fieldsGrid = document.getElementById('setupFieldsGrid');
-        const toggleList = document.getElementById('setupToggleList');
+        const advDetails = document.getElementById('setupAdvancedDetails');
         if (fieldsGrid) fieldsGrid.style.display = isOnlineJoin ? 'none' : '';
-        if (toggleList) toggleList.style.display = isOnlineJoin ? 'none' : '';
+        if (advDetails) advDetails.style.display = isOnlineJoin ? 'none' : '';
 
         const btnC = document.getElementById('btnModeClassic');
         const btnR = document.getElementById('btnModeRealtime');
@@ -9380,11 +9929,15 @@
           if (el) el.classList.toggle('is-selected', selectedHostSeat === seat);
         });
 
-        ['red', 'blue'].forEach(team => {
-          const el = document.getElementById(team === 'red' ? 'btnJoinTeamRed' : 'btnJoinTeamBlue');
+        ['red', 'blue', 'spectator'].forEach(team => {
+          const id = team === 'red' ? 'btnJoinTeamRed' : (team === 'blue' ? 'btnJoinTeamBlue' : 'btnJoinTeamSpectator');
+          const el = document.getElementById(id);
           if (el) el.classList.toggle('is-selected', selectedJoinTeam === team);
         });
 
+        const joinLabel = selectedJoinTeam === 'spectator'
+          ? '👀 以【觀戰應援】加入房間'
+          : `🔗 以【${selectedJoinTeam === 'red' ? '紅隊' : '藍隊'}】加入房間`;
         const descComeback = document.getElementById('descComebackDraw');
         const btnStart = document.getElementById('btnStartGame');
         if (selectedSetupMode === 'realtime') {
@@ -9393,7 +9946,7 @@
             if (selectedRtPlayType === 'buzzer') {
               btnStart.textContent = '🔔 開始單機搶答對戰';
             } else if (selectedOnlineAction === 'join') {
-              btnStart.textContent = `🔗 以【${selectedJoinTeam === 'red' ? '紅隊' : '藍隊'}】加入房間`;
+              btnStart.textContent = joinLabel;
             } else {
               btnStart.textContent = '📡 建立即時對戰房間';
             }
@@ -9402,11 +9955,11 @@
           if (descComeback) descComeback.textContent = '落後 3 分以上時，過關可額外抽卡';
           if (btnStart) {
             if (selectedRtPlayType === 'online' && selectedOnlineAction === 'join') {
-              btnStart.textContent = `🔗 以【${selectedJoinTeam === 'red' ? '紅隊' : '藍隊'}】加入房間`;
+              btnStart.textContent = joinLabel;
             } else if (selectedRtPlayType === 'online') {
               btnStart.textContent = '📡 建立經典對戰房間';
             } else {
-              btnStart.textContent = '🚀 開始新對戰（隨機抽注音）';
+              btnStart.textContent = '🚀 開始新對戰';
             }
           }
         }
@@ -9433,7 +9986,7 @@
       }
 
       function setJoinTeam(team) {
-        selectedJoinTeam = (team === 'blue') ? 'blue' : 'red';
+        selectedJoinTeam = (team === 'blue' || team === 'spectator') ? team : 'red';
         syncSetupUiState();
       }
 
@@ -14112,9 +14665,274 @@
           void sideEl.offsetWidth;
           sideEl.classList.add('is-hit');
           setTimeout(() => sideEl.classList.remove('is-hit'), 380);
+          triggerHaptic(type === 'crit' ? 'crit_damage' : 'damage', teamKey);
+        } else if (type === 'heal') {
+          triggerHaptic('heal', teamKey);
         }
         if (!fromRemote && isOnlineHost()) {
           broadcastOnlineMsg({ type: 'FX', team: teamKey, text, fxType: type });
+        }
+      }
+
+      /* ================= #4 VICTIM FIRST-PERSON FX, #5 DANGER PULSE & HAPTICS, #6 CHEER FX ================= */
+      function isLocalPlayerTeam(teamKey) {
+        if (!teamKey) return false;
+        const side = getLocalOnlineSide();
+        return side === teamKey;
+      }
+
+      function triggerEdgeImpactFlash(color = 'rgba(239, 68, 68, 0.58)') {
+        const el = document.getElementById('impactFlashOverlay');
+        if (!el) return;
+        el.style.setProperty('--flash-color', color);
+        el.classList.remove('is-flashing');
+        void el.offsetWidth;
+        el.classList.add('is-flashing');
+        setTimeout(() => el.classList.remove('is-flashing'), 340);
+      }
+
+      function triggerHaptic(kind, teamKey = null) {
+        const side = getLocalOnlineSide();
+        if (side === 'spectator') return;
+        if (teamKey && side !== 'both' && side !== teamKey) return;
+
+        const isDedicatedTeamDevice = (side === 'red' || side === 'blue');
+        const patterns = {
+          damage: [36, 26, 52],
+          crit_damage: [55, 28, 70, 28, 85],
+          hit_deal: [20],
+          crit_deal: [26, 22, 46],
+          ink: [45, 34, 34],
+          freeze: [28, 36, 28, 36],
+          swirl: [18, 22, 18, 22, 18],
+          heal: [16, 28, 16]
+        };
+        const pat = patterns[kind];
+        if (pat) sound.vibrate(pat);
+
+        // Visual tactile fallback for iOS/Safari (and crisp impact accent on victim phone)
+        if (isDedicatedTeamDevice) {
+          if (kind === 'crit_damage') triggerEdgeImpactFlash('rgba(220, 38, 38, 0.72)');
+          else if (kind === 'damage') triggerEdgeImpactFlash('rgba(239, 68, 68, 0.54)');
+          else if (kind === 'crit_deal') triggerEdgeImpactFlash('rgba(245, 158, 11, 0.45)');
+          else if (kind === 'freeze') triggerEdgeImpactFlash('rgba(56, 189, 248, 0.56)');
+          else if (kind === 'heal') triggerEdgeImpactFlash('rgba(16, 185, 129, 0.42)');
+        }
+      }
+
+      function syncDangerVignette() {
+        const el = document.getElementById('dangerVignetteOverlay');
+        if (!el) return;
+        if (state.phase !== 'playing') {
+          el.classList.remove('is-danger', 'is-ambient');
+          return;
+        }
+        const side = getLocalOnlineSide();
+        const isRt = state.mode === 'realtime';
+        const targetScore = state.settings && state.settings.targetScore;
+        const isTeamInDanger = (tk) => {
+          if (!state.teams || !state.teams[tk]) return false;
+          if (isRt) return state.teams[tk].hp > 0 && state.teams[tk].hp <= 2;
+          const opp = oppositeTeam(tk);
+          return Boolean(targetScore && state.teams[opp].score >= targetScore - 2 && state.teams[opp].score < targetScore);
+        };
+
+        if (side === 'red' || side === 'blue') {
+          const danger = isTeamInDanger(side);
+          el.classList.toggle('is-danger', danger);
+          el.classList.remove('is-ambient');
+        } else if (side === 'both' || (isOnlineHost() && side === 'spectator')) {
+          const anyDanger = isTeamInDanger('red') || isTeamInDanger('blue');
+          el.classList.remove('is-danger');
+          el.classList.toggle('is-ambient', anyDanger);
+        } else {
+          el.classList.remove('is-danger', 'is-ambient');
+        }
+      }
+
+      function playVictimCardImmersiveFx(cardType, victim) {
+        const overlay = document.getElementById('victimCardFxOverlay');
+        const side = getLocalOnlineSide();
+        const isDirectVictim = (side === victim);
+        const isSingleDevice = (!onlineSession.active && side === 'both');
+
+        if (cardType === 'SWIRL') {
+          const cap = victim === 'red' ? 'Red' : 'Blue';
+          const board = document.getElementById(`zhuyinBoard${cap}`);
+          const applySpin = (container) => {
+            if (!container) return;
+            const tiles = container.querySelectorAll('.zy-tile');
+            tiles.forEach((tile, idx) => {
+              tile.classList.remove('is-swirl-flip');
+              tile.style.setProperty('--swirl-delay', `${Math.min(idx * 24, 240)}ms`);
+              void tile.offsetWidth;
+              tile.classList.add('is-swirl-flip');
+              setTimeout(() => tile.classList.remove('is-swirl-flip'), 820);
+            });
+          };
+          applySpin(board);
+          if (isDirectVictim) {
+            applySpin(document.getElementById('mzyRows'));
+          }
+          triggerHaptic('swirl', victim);
+          return;
+        }
+
+        if (!overlay) return;
+
+        if (cardType === 'INK') {
+          triggerHaptic('ink', victim);
+          if (!isDirectVictim && !isSingleDevice) return;
+          const vw = window.innerWidth || 1024;
+          const vh = window.innerHeight || 768;
+          // Edge-focused blotches so screen feels splashed ("啪!") while center stays readable
+          const spots = isDirectVictim
+            ? [
+                { x: vw * 0.16, y: vh * 0.18, sz: Math.min(185, vw * 0.34), rot: -14, delay: 0, peak: 0.9 },
+                { x: vw * 0.84, y: vh * 0.24, sz: Math.min(170, vw * 0.31), rot: 22, delay: 0.06, peak: 0.88 },
+                { x: vw * 0.22, y: vh * 0.78, sz: Math.min(160, vw * 0.29), rot: 11, delay: 0.11, peak: 0.84 },
+                { x: vw * 0.80, y: vh * 0.74, sz: Math.min(150, vw * 0.27), rot: -20, delay: 0.14, peak: 0.8 }
+              ]
+            : [
+                { x: victim === 'red' ? vw * 0.14 : vw * 0.86, y: vh * 0.22, sz: 145, rot: -10, delay: 0, peak: 0.65 },
+                { x: victim === 'red' ? vw * 0.2 : vw * 0.8, y: vh * 0.76, sz: 130, rot: 16, delay: 0.08, peak: 0.6 }
+              ];
+          spots.forEach(s => {
+            const blob = document.createElement('div');
+            blob.className = 'vfx-fp-ink-blob';
+            blob.style.setProperty('--x', `${Math.round(s.x)}px`);
+            blob.style.setProperty('--y', `${Math.round(s.y)}px`);
+            blob.style.setProperty('--sz', `${Math.round(s.sz)}px`);
+            blob.style.setProperty('--rot', `${s.rot}deg`);
+            blob.style.setProperty('--delay', `${s.delay}s`);
+            blob.style.setProperty('--peak', `${s.peak}`);
+            blob.innerHTML = `
+              <svg viewBox="0 0 200 200" width="100%" height="100%" aria-hidden="true">
+                <path d="M96 26 C122 14, 152 34, 154 60 C180 68, 186 98, 166 116 C174 140, 148 160, 124 148 C108 168, 76 164, 64 144 C36 150, 18 124, 30 100 C14 78, 32 46, 58 52 C66 28, 82 22, 96 26 Z" fill="#18181b"/>
+                <circle cx="28" cy="40" r="8" fill="#27272a"/>
+                <circle cx="174" cy="48" r="7" fill="#27272a"/>
+                <circle cx="168" cy="144" r="9" fill="#18181b"/>
+                <rect class="vfx-fp-ink-drip" x="62" y="136" width="10" height="38" rx="5" fill="#18181b"/>
+                <rect class="vfx-fp-ink-drip" x="102" y="142" width="12" height="44" rx="6" fill="#18181b"/>
+                <rect class="vfx-fp-ink-drip" x="136" y="132" width="9" height="34" rx="4.5" fill="#27272a"/>
+              </svg>
+            `;
+            overlay.appendChild(blob);
+            setTimeout(() => blob.remove(), 1700);
+          });
+          return;
+        }
+
+        if (cardType === 'FREEZE') {
+          triggerHaptic('freeze', victim);
+          if (!isDirectVictim && !isSingleDevice) return;
+          const frame = document.createElement('div');
+          frame.className = `vfx-fp-frost-frame${isDirectVictim ? '' : ' is-subtle'}`;
+          overlay.appendChild(frame);
+          setTimeout(() => frame.remove(), 1620);
+
+          const corners = [
+            { left: '16px', top: '16px', sz: '1.75rem', delay: 0 },
+            { right: '16px', top: '16px', sz: '1.75rem', delay: 0.05 },
+            { left: '18px', bottom: '18px', sz: '1.65rem', delay: 0.1 },
+            { right: '18px', bottom: '18px', sz: '1.65rem', delay: 0.14 }
+          ];
+          corners.forEach(c => {
+            const shard = document.createElement('div');
+            shard.className = 'vfx-fp-ice-shard';
+            shard.textContent = '❄️';
+            if (c.left) shard.style.left = c.left;
+            if (c.right) shard.style.right = c.right;
+            if (c.top) shard.style.top = c.top;
+            if (c.bottom) shard.style.bottom = c.bottom;
+            shard.style.setProperty('--sz', c.sz);
+            shard.style.setProperty('--delay', `${c.delay}s`);
+            overlay.appendChild(shard);
+            setTimeout(() => shard.remove(), 1550);
+          });
+        }
+      }
+
+      function spawnSpectatorCheerFx(teamKey, kind) {
+        const layer = document.getElementById('cheerFxLayer');
+        if (!layer) return;
+        const safeTeam = teamKey === 'blue' ? 'blue' : 'red';
+        const safeKind = (kind === 'firework' || kind === 'heart') ? kind : 'cheer';
+        // Strict DOM cap so cheers NEVER lag or clutter active gameplay
+        while (layer.childElementCount > 14) {
+          layer.firstElementChild?.remove();
+        }
+
+        const vw = window.innerWidth || 1024;
+        const vh = window.innerHeight || 768;
+        const isNarrow = vw <= 640;
+        const teamName = (state.teams && state.teams[safeTeam] && state.teams[safeTeam].name) || (safeTeam === 'blue' ? '藍隊' : '紅隊');
+        const col = safeTeam === 'blue' ? '#2563eb' : '#dc2626';
+        const bd = safeTeam === 'blue' ? '#93c5fd' : '#fca5a5';
+
+        // Edge-only X band: left margin for Red, right margin for Blue
+        const edgeX = safeTeam === 'red'
+          ? Math.round((isNarrow ? 10 : 18) + Math.random() * (isNarrow ? 34 : 64))
+          : Math.round(vw - (isNarrow ? 94 : 138) - Math.random() * (isNarrow ? 20 : 48));
+
+        if (safeKind === 'cheer') {
+          const pill = document.createElement('div');
+          pill.className = 'cheer-edge-pill';
+          const shortTeam = Array.from(teamName).slice(0, 4).join('');
+          pill.textContent = `📣 ${shortTeam}加油！`;
+          pill.style.setProperty('--x', `${Math.max(8, Math.min(vw - 110, edgeX))}px`);
+          pill.style.setProperty('--y', `${Math.round(vh * (0.48 + Math.random() * 0.28))}px`);
+          pill.style.setProperty('--col', col);
+          pill.style.setProperty('--bd', bd);
+          pill.style.setProperty('--sway', `${Math.round((Math.random() - 0.5) * 16)}px`);
+          layer.appendChild(pill);
+          setTimeout(() => pill.remove(), 1620);
+          return;
+        }
+
+        if (safeKind === 'heart') {
+          const heartIcons = safeTeam === 'blue' ? ['💙', '❤️', '🩵'] : ['❤️', '🩷', '❤️'];
+          const count = 3;
+          const baseY = vh * (0.56 + Math.random() * 0.22);
+          for (let i = 0; i < count; i++) {
+            const h = document.createElement('div');
+            h.className = 'cheer-edge-heart';
+            h.textContent = heartIcons[i % heartIcons.length];
+            const hx = safeTeam === 'red'
+              ? Math.round((isNarrow ? 12 : 24) + Math.random() * (isNarrow ? 34 : 68))
+              : Math.round(vw - (isNarrow ? 42 : 76) - Math.random() * (isNarrow ? 26 : 56));
+            h.style.setProperty('--x', `${Math.max(8, Math.min(vw - 32, hx))}px`);
+            h.style.setProperty('--y', `${Math.round(baseY + i * 10)}px`);
+            h.style.setProperty('--sz', `${(0.95 + Math.random() * 0.35).toFixed(2)}rem`);
+            h.style.setProperty('--sway', `${Math.round((Math.random() - 0.5) * 20)}px`);
+            h.style.setProperty('--delay', `${(i * 0.11).toFixed(2)}s`);
+            layer.appendChild(h);
+            setTimeout(() => h.remove(), 1850);
+          }
+          return;
+        }
+
+        // Mini corner firework tucked neatly in top-left (Red) or top-right (Blue) corner
+        const cx = safeTeam === 'red'
+          ? Math.round((isNarrow ? 34 : 58) + Math.random() * (isNarrow ? 26 : 44))
+          : Math.round(vw - (isNarrow ? 34 : 58) - Math.random() * (isNarrow ? 26 : 44));
+        const cy = Math.round((isNarrow ? 84 : 96) + Math.random() * 44);
+        const palette = safeTeam === 'blue'
+          ? ['#3b82f6', '#38bdf8', '#fbbf24', '#818cf8']
+          : ['#ef4444', '#f59e0b', '#fb7185', '#fde047'];
+        const sparkCount = 7;
+        for (let i = 0; i < sparkCount; i++) {
+          const sp = document.createElement('div');
+          sp.className = 'cheer-corner-spark';
+          const angle = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.25;
+          const dist = (isNarrow ? 24 : 34) + Math.random() * 18;
+          sp.style.setProperty('--x', `${cx}px`);
+          sp.style.setProperty('--y', `${cy}px`);
+          sp.style.setProperty('--dx', `${Math.round(Math.cos(angle) * dist)}px`);
+          sp.style.setProperty('--dy', `${Math.round(Math.sin(angle) * dist)}px`);
+          sp.style.setProperty('--col', palette[i % palette.length]);
+          layer.appendChild(sp);
+          setTimeout(() => sp.remove(), 1000);
         }
       }
 
@@ -14318,9 +15136,11 @@
           }
           if (category === 'idiom') {
             triggerScreenShake('heavy');
+            triggerHaptic('crit_deal', actor);
             spawnSparkBurst(toPt.x, toPt.y, 16, ['✨', '⭐', '🔥'], ['#f59e0b', '#fbbf24', '#ea580c', '#ffffff']);
           } else {
             triggerScreenShake('light');
+            triggerHaptic('hit_deal', actor);
             spawnSparkBurst(toPt.x, toPt.y, 7, ['✨', '•'], [ringColor, '#fbbf24']);
           }
         }, 310);
@@ -14385,6 +15205,7 @@
           setTimeout(() => splat.remove(), 1200);
           triggerPanelImpact(victim);
           triggerScreenShake('light');
+          playVictimCardImmersiveFx('INK', victim);
           spawnVfxFloatPop(pt.x, pt.y - 24, '🦑 墨汁噴射！', '#18181b');
           return;
         }
@@ -14436,6 +15257,7 @@
           });
           triggerPanelImpact(victim);
           triggerScreenShake('light');
+          playVictimCardImmersiveFx('SWIRL', victim);
           spawnVfxFloatPop(pt.x, pt.y - 26, '🌪️ 大風吹！', '#0284c7');
           return;
         }
@@ -14461,6 +15283,7 @@
             spawnSparkBurst(spt.x, spt.y, 5, ['❄️', '✦'], ['#38bdf8', '#0284c7', '#e0f2fe']);
           });
           triggerPanelImpact(victim);
+          playVictimCardImmersiveFx('FREEZE', victim);
           spawnVfxFloatPop(pt.x, pt.y - 24, `❄️ 冰封 ${syms.join('、')}`, '#0284c7');
           return;
         }
@@ -14695,6 +15518,7 @@
             supplyFillEl.style.width = `${(ratio * 100).toFixed(1)}%`;
           }
         }
+        syncDangerVignette();
       }
 
       function renderRealtimeTeamControls(teamKey) {
@@ -15405,6 +16229,10 @@
           clearTimeout(onlineSession.classicSubmitTimer);
           onlineSession.classicSubmitTimer = null;
         }
+        if (onlineSession.cheerCooldownTimer) {
+          clearTimeout(onlineSession.cheerCooldownTimer);
+          onlineSession.cheerCooldownTimer = null;
+        }
         onlineSession.conns.forEach(conn => { try { conn.close(); } catch (_) {} });
         onlineSession.conns.clear();
         onlineSession.peerToClient.clear();
@@ -15428,6 +16256,11 @@
         onlineSession.roomCode = '';
         onlineSession.peerReady = false;
         onlineSession.slots = { red: null, blue: null };
+        onlineSession.spectators.clear();
+        onlineSession.spectatorCount = 0;
+        onlineSession.lastCheerSentAt = 0;
+        onlineSession.hostCheerWindow = [];
+        onlineSession.hostCheerByClient.clear();
         onlineSession.pendingHostState = null;
         onlineSession.connectedToHost = false;
         onlineSession.reconnecting = false;
@@ -15440,6 +16273,7 @@
         clearHighlightTimers();
         const hlEl = document.getElementById('highlightOverlay');
         if (hlEl) hlEl.classList.remove('open');
+        closeMidGameQrPopover();
         pendingDrawQueue = [];
         closeModal('onlineLobbyModal');
         closeModal('onlineWaitModal');
@@ -15473,15 +16307,6 @@
           return {
             kind: 'counter',
             cardType: pendingCardFlow.cardType,
-            beneficiary: pendingCardFlow.beneficiary,
-            victim: pendingCardFlow.victim,
-            bounceCount: pendingCardFlow.bounceCount
-          };
-        }
-        if (pendingCardFlow && document.getElementById('pickerModal').classList.contains('open')) {
-          return {
-            kind: 'picker',
-            mode: pendingCardFlow.cardType,
             beneficiary: pendingCardFlow.beneficiary,
             victim: pendingCardFlow.victim,
             bounceCount: pendingCardFlow.bounceCount
@@ -15553,6 +16378,7 @@
           type: 'STATE',
           state: cleanState,
           slots: { red: Boolean(onlineSession.slots.red), blue: Boolean(onlineSession.slots.blue) },
+          spectatorCount: onlineSession.spectators.size,
           modal: buildOnlineModalSync()
         };
         if (state.mode === 'classic') {
@@ -15562,6 +16388,53 @@
           payload.inFlight = { red: Boolean(rtAttackInFlight.red), blue: Boolean(rtAttackInFlight.blue) };
         }
         broadcastOnlineMsg(payload);
+      }
+
+      function closeMidGameQrPopover() {
+        const pop = document.getElementById('midGameQrPopover');
+        if (pop) pop.classList.remove('open');
+      }
+
+      function renderMidGameQrPopover() {
+        const pop = document.getElementById('midGameQrPopover');
+        if (!pop || !isOnlineHost() || !onlineSession.roomCode) {
+          closeMidGameQrPopover();
+          return;
+        }
+        const svgBox = document.getElementById('midGameQrSvg');
+        const codeEl = document.getElementById('midGameQrCode');
+        const statusEl = document.getElementById('midGameQrStatus');
+        const refState = onlineSession.pendingHostState || state;
+        const redName = (refState?.teams?.red?.name) || '紅隊';
+        const blueName = (refState?.teams?.blue?.name) || '藍隊';
+        const info = getOnlineShareInfo(onlineSession.roomCode);
+        if (svgBox) {
+          const svg = generateQrSvg(info.qrData);
+          if (svg) svgBox.innerHTML = svg;
+        }
+        if (codeEl) codeEl.textContent = onlineSession.roomCode;
+        if (statusEl) {
+          const redOn = Boolean(onlineSession.slots.red);
+          const blueOn = Boolean(onlineSession.slots.blue);
+          const specCount = onlineSession.spectators.size;
+          statusEl.innerHTML = [
+            `<span class="midgame-qr-chip${redOn ? ' is-on' : ''}">🔴 ${escapeHtml(redName)}：${redOn ? '已連線' : '待加入'}</span>`,
+            `<span class="midgame-qr-chip${blueOn ? ' is-on' : ''}">🔵 ${escapeHtml(blueName)}：${blueOn ? '已連線' : '待加入'}</span>`,
+            specCount > 0 ? `<span class="midgame-qr-chip is-spec">👀 觀眾 ${specCount} 人</span>` : ''
+          ].join('');
+        }
+      }
+
+      function toggleMidGameQrPopover() {
+        const pop = document.getElementById('midGameQrPopover');
+        if (!pop || !isOnlineHost() || !onlineSession.roomCode) return;
+        const willOpen = !pop.classList.contains('open');
+        if (willOpen) {
+          renderMidGameQrPopover();
+          pop.classList.add('open');
+        } else {
+          pop.classList.remove('open');
+        }
       }
 
       function updateOnlineLobbyUI() {
@@ -15589,6 +16462,17 @@
         redSlot.classList.toggle('is-ready', redTaken);
         blueSlot.classList.toggle('is-ready', blueTaken);
 
+        const specCount = isOnlineHost() ? onlineSession.spectators.size : (onlineSession.spectatorCount || 0);
+        const specStrip = document.getElementById('lobbySpectatorStrip');
+        if (specStrip) {
+          const showSpec = specCount > 0 || (onlineSession.role === 'client' && onlineSession.clientTeam === 'spectator');
+          specStrip.classList.toggle('show', showSpec);
+          specStrip.textContent = `👀 觀戰應援席：${specCount} 位觀眾已連線`;
+        }
+
+        const customNameRow = document.getElementById('lobbyCustomNameRow');
+        const customNameInput = document.getElementById('inputLobbyTeamName');
+
         if (onlineSession.role === 'host') {
           redSt.textContent = onlineSession.slots.red === 'host'
             ? '✅ 房主本機操作'
@@ -15596,6 +16480,7 @@
           blueSt.textContent = onlineSession.slots.blue === 'host'
             ? '✅ 房主本機操作'
             : (blueTaken ? '✅ 玩家已連線' : '⏳ 等待加入...');
+          if (customNameRow) customNameRow.style.display = 'none';
           document.getElementById('lobbyClientWaitMsg').style.display = 'none';
           document.getElementById('btnHostLaunchOnline').style.display = 'inline-block';
           const launchIcon = isClassicLobby ? '🏆' : '⚔️';
@@ -15605,15 +16490,28 @@
         } else {
           redSt.textContent = redTaken ? '✅ 已就緒' : '⏳ 等待中';
           blueSt.textContent = blueTaken ? '✅ 已就緒' : '⏳ 等待中';
+          const isPlayerClient = (onlineSession.clientTeam === 'red' || onlineSession.clientTeam === 'blue');
+          if (customNameRow) {
+            customNameRow.style.display = (onlineSession.connectedToHost && isPlayerClient) ? 'flex' : 'none';
+          }
+          if (customNameInput && isPlayerClient && document.activeElement !== customNameInput) {
+            customNameInput.value = onlineSession.clientTeam === 'red' ? redName : blueName;
+          }
           document.getElementById('lobbyClientWaitMsg').style.display = 'block';
+          const joinedRoleLabel = onlineSession.clientTeam === 'spectator'
+            ? '👀 觀戰應援席'
+            : (onlineSession.clientTeam === 'red' ? redName : blueName);
           document.getElementById('lobbyClientWaitMsg').textContent = onlineSession.connectedToHost
-            ? `✅ 已加入【${onlineSession.clientTeam === 'red' ? redName : blueName}】（${isClassicLobby ? '經典回合制' : '即時血量對戰'}）！等待房主開始...`
+            ? `✅ 已加入【${joinedRoleLabel}】（${isClassicLobby ? '經典回合制' : '即時血量對戰'}）！等待房主開始...`
             : `🔄 正在尋找房間 ${onlineSession.roomCode}...`;
           document.getElementById('btnHostLaunchOnline').style.display = 'none';
         }
 
         // Built-in offline QR Code (works without external QR servers, across https/http/file://)
         renderLobbyQrCode();
+        if (isOnlineHost() && document.getElementById('midGameQrPopover')?.classList.contains('open')) {
+          renderMidGameQrPopover();
+        }
       }
 
       const PUBLIC_URL_STORAGE_KEY = 'zhuyin_duel_public_base_url_v1';
@@ -15956,16 +16854,52 @@
         const cid = msg.clientId || msg._fromClient || senderId || 'remote';
 
         if (msg.type === 'JOIN') {
-          const wantTeam = msg.team === 'blue' ? 'blue' : 'red';
           const refState = onlineSession.pendingHostState || state;
+          if (senderId && senderId !== cid) {
+            onlineSession.peerToClient.set(senderId, cid);
+          }
+
+          // Spectator join: never occupies Red or Blue slots
+          if (msg.team === 'spectator') {
+            ['red', 'blue'].forEach(tk => {
+              if (onlineSession.slots[tk] === cid) onlineSession.slots[tk] = null;
+            });
+            const isReconnectSpec = onlineSession.spectators.has(cid);
+            onlineSession.spectators.add(cid);
+            onlineSession.spectatorCount = onlineSession.spectators.size;
+            if (!isReconnectSpec) {
+              showToast(`👀 觀眾已加入觀戰應援（目前 ${onlineSession.spectators.size} 位觀眾）`);
+            }
+            updateOnlineLobbyUI();
+            renderHeader();
+            const hasStarted = !onlineSession.pendingHostState && (state.phase === 'playing' || state.phase === 'finished');
+            broadcastOnlineMsg({
+              type: 'JOIN_ACK',
+              targetClientId: cid,
+              roomCode: onlineSession.roomCode,
+              mode: refState.mode || 'classic',
+              acceptedTeam: 'spectator',
+              reassignedFromHost: false,
+              slots: { red: Boolean(onlineSession.slots.red), blue: Boolean(onlineSession.slots.blue) },
+              spectatorCount: onlineSession.spectators.size,
+              redName: refState.teams.red.name,
+              blueName: refState.teams.blue.name,
+              started: hasStarted
+            });
+            if (hasStarted) {
+              broadcastOnlineState();
+            }
+            return;
+          }
+
+          const wantTeam = msg.team === 'blue' ? 'blue' : 'red';
           // If host already occupies wantTeam, automatically place client on the opposite team
           const acceptedTeam = onlineSession.slots[wantTeam] === 'host'
             ? oppositeTeam(wantTeam)
             : wantTeam;
           const wasReassigned = acceptedTeam !== wantTeam;
-          if (senderId && senderId !== cid) {
-            onlineSession.peerToClient.set(senderId, cid);
-          }
+          onlineSession.spectators.delete(cid);
+          onlineSession.spectatorCount = onlineSession.spectators.size;
           if (onlineSession.slots[oppositeTeam(acceptedTeam)] === cid) {
             onlineSession.slots[oppositeTeam(acceptedTeam)] = null;
           }
@@ -15985,6 +16919,7 @@
             acceptedTeam,
             reassignedFromHost: wasReassigned,
             slots: { red: Boolean(onlineSession.slots.red), blue: Boolean(onlineSession.slots.blue) },
+            spectatorCount: onlineSession.spectators.size,
             redName: refState.teams.red.name,
             blueName: refState.teams.blue.name,
             started: hasStarted
@@ -15992,6 +16927,51 @@
           broadcastOnlineMsg(ack);
           if (hasStarted) {
             broadcastOnlineState();
+          }
+          return;
+        }
+
+        // #6 Spectator Cheer (rate-limited, non-intrusive: only cheer / firework / heart)
+        if (msg.type === 'CHEER') {
+          if (state.phase !== 'playing') return;
+          const cheerTeam = msg.team === 'blue' ? 'blue' : 'red';
+          const cheerKind = (msg.kind === 'firework' || msg.kind === 'heart') ? msg.kind : 'cheer';
+          const now = Date.now();
+          const lastFromClient = onlineSession.hostCheerByClient.get(cid) || 0;
+          if (now - lastFromClient < 1800) return;
+          onlineSession.hostCheerWindow = onlineSession.hostCheerWindow.filter(ts => now - ts < 1500);
+          if (onlineSession.hostCheerWindow.length >= 5) return;
+          onlineSession.hostCheerByClient.set(cid, now);
+          onlineSession.hostCheerWindow.push(now);
+          spawnSpectatorCheerFx(cheerTeam, cheerKind);
+          broadcastOnlineMsg({ type: 'CHEER', team: cheerTeam, kind: cheerKind });
+          return;
+        }
+
+        // Spectators are strictly read-only for gameplay & team renaming
+        if (onlineSession.spectators.has(cid) || msg.team === 'spectator') return;
+
+        // #3 Lobby Custom Team Name (client can only rename their own assigned Red/Blue team)
+        if (msg.type === 'RENAME_TEAM' && (msg.team === 'red' || msg.team === 'blue')) {
+          if (onlineSession.slots[msg.team] !== cid) return;
+          const cleanName = String(msg.name || '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 12);
+          if (!cleanName) return;
+          const refState = onlineSession.pendingHostState || state;
+          if (refState.teams[msg.team].name === cleanName) return;
+          refState.teams[msg.team].name = cleanName;
+          const setupInp = document.getElementById(msg.team === 'red' ? 'inputRedName' : 'inputBlueName');
+          if (setupInp) setupInp.value = cleanName;
+          showToast(`✏️ ${msg.team === 'red' ? '紅方' : '藍方'}已改名為「${cleanName}」`);
+          updateOnlineLobbyUI();
+          if (!onlineSession.pendingHostState) {
+            renderAll();
+            broadcastOnlineState();
+          } else {
+            broadcastOnlineMsg({
+              type: 'TEAM_NAMES',
+              redName: refState.teams.red.name,
+              blueName: refState.teams.blue.name
+            });
           }
           return;
         }
@@ -16034,21 +17014,6 @@
 
         if (msg.type === 'COUNTER_DECISION' && pendingCardFlow && pendingCardFlow.victim === msg.team) {
           handleCounterDecision(Boolean(msg.useCounter));
-          return;
-        }
-
-        if (msg.type === 'PICKER_STEAL' && pendingCardFlow && pendingCardFlow.beneficiary === msg.team) {
-          applyStealZhuyin(pendingCardFlow.beneficiary, pendingCardFlow.victim, msg.groupKey, msg.symbol);
-          return;
-        }
-
-        if (msg.type === 'PICKER_FREEZE' && pendingCardFlow && pendingCardFlow.beneficiary === msg.team && Array.isArray(msg.symbols)) {
-          applyFreezeZhuyin(pendingCardFlow.victim, msg.symbols);
-          return;
-        }
-
-        if (msg.type === 'PICKER_CANCEL' && pendingCardFlow && pendingCardFlow.originalActor === msg.team) {
-          cancelCardPicker();
         }
       }
 
@@ -16115,6 +17080,9 @@
               // Only free slot if no other active connection belongs to the same clientId
               const stillActive = Array.from(onlineSession.peerToClient.values()).includes(lostCid);
               if (!stillActive) {
+                // Silent cleanup for spectators (never alarms players mid-game)
+                const wasSpectator = onlineSession.spectators.delete(lostCid);
+                onlineSession.spectatorCount = onlineSession.spectators.size;
                 const refState = onlineSession.pendingHostState || state;
                 ['red', 'blue'].forEach(tk => {
                   if (onlineSession.slots[tk] === lostCid) {
@@ -16126,10 +17094,11 @@
                 renderHeader();
                 if (!onlineSession.pendingHostState) {
                   broadcastOnlineState();
-                } else {
+                } else if (wasSpectator || !onlineSession.slots.red || !onlineSession.slots.blue) {
                   broadcastOnlineMsg({
                     type: 'SLOTS_UPDATE',
-                    slots: { red: Boolean(onlineSession.slots.red), blue: Boolean(onlineSession.slots.blue) }
+                    slots: { red: Boolean(onlineSession.slots.red), blue: Boolean(onlineSession.slots.blue) },
+                    spectatorCount: onlineSession.spectators.size
                   });
                 }
               }
@@ -16274,7 +17243,7 @@
       const LAST_ONLINE_SESSION_KEY = 'zhuyin_duel_last_online_v1';
 
       function persistOnlineClientSession(roomCode, teamKey) {
-        if (!roomCode || (teamKey !== 'red' && teamKey !== 'blue')) return;
+        if (!roomCode || (teamKey !== 'red' && teamKey !== 'blue' && teamKey !== 'spectator')) return;
         try {
           sessionStorage.setItem(LAST_ONLINE_SESSION_KEY, JSON.stringify({ roomCode, team: teamKey }));
         } catch (_) {}
@@ -16305,7 +17274,7 @@
         const myTeam = onlineSession.clientTeam;
 
         if (!modalInfo) {
-          ['rulesGuideModal', 'drawModal', 'counterModal', 'pickerModal', 'onlineWaitModal'].forEach(closeModal);
+          ['rulesGuideModal', 'drawModal', 'counterModal', 'onlineWaitModal'].forEach(closeModal);
           stopHighlightReel(false);
           if (rulesGuideState.clientReadOnly) {
             rulesGuideState.active = false;
@@ -16317,7 +17286,7 @@
         }
 
         if (modalInfo.kind === 'rules') {
-          ['drawModal', 'counterModal', 'pickerModal', 'onlineWaitModal'].forEach(closeModal);
+          ['drawModal', 'counterModal', 'onlineWaitModal'].forEach(closeModal);
           stopHighlightReel(false);
           const nextPage = typeof modalInfo.page === 'number' ? modalInfo.page : 0;
           if (
@@ -16344,7 +17313,7 @@
         }
 
         if (modalInfo.kind === 'coin') {
-          ['drawModal', 'counterModal', 'pickerModal'].forEach(closeModal);
+          ['drawModal', 'counterModal'].forEach(closeModal);
           stopHighlightReel(false);
           const winKey = modalInfo.winner;
           if (winKey && state.teams[winKey]) {
@@ -16360,7 +17329,7 @@
         }
 
         if (modalInfo.kind === 'highlight') {
-          ['rulesGuideModal', 'drawModal', 'counterModal', 'pickerModal', 'onlineWaitModal'].forEach(closeModal);
+          ['rulesGuideModal', 'drawModal', 'counterModal', 'onlineWaitModal'].forEach(closeModal);
           pendingDrawContext = null;
           pendingCardFlow = null;
           const nonce = modalInfo.playNonce || 1;
@@ -16374,7 +17343,7 @@
         }
 
         if (modalInfo.kind === 'victory') {
-          ['rulesGuideModal', 'drawModal', 'counterModal', 'pickerModal', 'onlineWaitModal'].forEach(closeModal);
+          ['rulesGuideModal', 'drawModal', 'counterModal', 'onlineWaitModal'].forEach(closeModal);
           stopHighlightReel(false);
           pendingDrawContext = null;
           pendingCardFlow = null;
@@ -16386,7 +17355,6 @@
 
         if (modalInfo.kind === 'draw') {
           closeModal('counterModal');
-          closeModal('pickerModal');
           if (modalInfo.team !== myTeam) {
             closeModal('drawModal');
             pendingDrawContext = null;
@@ -16440,7 +17408,6 @@
 
         if (modalInfo.kind === 'counter') {
           closeModal('drawModal');
-          closeModal('pickerModal');
           if (modalInfo.victim !== myTeam) {
             closeModal('counterModal');
             const victimName = (state.teams[modalInfo.victim] && state.teams[modalInfo.victim].name) || (modalInfo.victim === 'blue' ? '藍隊' : '紅隊');
@@ -16465,29 +17432,6 @@
           if (!alreadySameCounter) {
             openCounterModal();
           }
-          return;
-        }
-
-        if (modalInfo.kind === 'picker') {
-          closeModal('drawModal');
-          closeModal('counterModal');
-          if (modalInfo.beneficiary !== myTeam) {
-            closeModal('pickerModal');
-            const actorName = (state.teams[modalInfo.beneficiary] && state.teams[modalInfo.beneficiary].name) || '對手';
-            showOnlineWaitModal('🎯', `等待【${actorName}】選擇目標注音...`, '選擇完成後立即繼續對戰！', '⏸ 卡片結算中');
-            return;
-          }
-          closeModal('onlineWaitModal');
-          if (!document.getElementById('pickerModal').classList.contains('open')) {
-            pendingCardFlow = {
-              cardType: modalInfo.mode,
-              beneficiary: modalInfo.beneficiary,
-              victim: modalInfo.victim,
-              originalActor: modalInfo.beneficiary,
-              bounceCount: modalInfo.bounceCount || 0
-            };
-            openZhuyinPickerModal(modalInfo.mode, modalInfo.victim, modalInfo.beneficiary);
-          }
         }
       }
 
@@ -16504,10 +17448,11 @@
             onlineSession.reconnectTimer = null;
           }
           onlineSession.slots = { red: msg.slots?.red ? 'ready' : null, blue: msg.slots?.blue ? 'ready' : null };
+          if (typeof msg.spectatorCount === 'number') onlineSession.spectatorCount = msg.spectatorCount;
           if (msg.mode === 'classic' || msg.mode === 'realtime') state.mode = msg.mode;
           if (msg.redName) state.teams.red.name = msg.redName;
           if (msg.blueName) state.teams.blue.name = msg.blueName;
-          if (msg.targetClientId === onlineSession.clientId && (msg.acceptedTeam === 'red' || msg.acceptedTeam === 'blue')) {
+          if (msg.targetClientId === onlineSession.clientId && (msg.acceptedTeam === 'red' || msg.acceptedTeam === 'blue' || msg.acceptedTeam === 'spectator')) {
             if (msg.reassignedFromHost && onlineSession.clientTeam !== msg.acceptedTeam) {
               const assignedName = msg.acceptedTeam === 'blue' ? state.teams.blue.name : state.teams.red.name;
               showToast(`📡 房主已擔任另一陣營，已自動分配至【${assignedName}】！`);
@@ -16526,7 +17471,24 @@
 
         if (msg.type === 'SLOTS_UPDATE' && msg.slots) {
           onlineSession.slots = { red: msg.slots.red ? 'ready' : null, blue: msg.slots.blue ? 'ready' : null };
+          if (typeof msg.spectatorCount === 'number') onlineSession.spectatorCount = msg.spectatorCount;
           updateOnlineLobbyUI();
+          renderHeader();
+          return;
+        }
+
+        if (msg.type === 'TEAM_NAMES') {
+          if (msg.redName) state.teams.red.name = msg.redName;
+          if (msg.blueName) state.teams.blue.name = msg.blueName;
+          updateOnlineLobbyUI();
+          renderTeamPanel('red');
+          renderTeamPanel('blue');
+          renderSpectatorCheerBar();
+          return;
+        }
+
+        if (msg.type === 'CHEER') {
+          spawnSpectatorCheerFx(msg.team, msg.kind);
           return;
         }
 
@@ -16686,6 +17648,9 @@
           if (msg.slots) {
             onlineSession.slots = { red: msg.slots.red ? 'ready' : null, blue: msg.slots.blue ? 'ready' : null };
           }
+          if (typeof msg.spectatorCount === 'number') {
+            onlineSession.spectatorCount = msg.spectatorCount;
+          }
 
           if (state.mode === 'realtime') {
             if (state.phase === 'playing' && !state.realtime.paused) {
@@ -16818,7 +17783,7 @@
         teardownOnlineSession(false);
         onlineSession.active = true;
         onlineSession.role = 'client';
-        onlineSession.clientTeam = teamKey === 'blue' ? 'blue' : 'red';
+        onlineSession.clientTeam = (teamKey === 'blue' || teamKey === 'spectator') ? teamKey : 'red';
         onlineSession.roomCode = roomCode;
         onlineSession.connectedToHost = false;
         onlineSession.reconnecting = false;
@@ -16990,39 +17955,6 @@
 
         renderAll();
         checkCounterOrExecute();
-      }
-
-      function cancelCardPicker() {
-        if (!pendingCardFlow || pendingCardFlow.bounceCount > 0) return;
-        if (isOnlineClient()) {
-          closeModal('pickerModal');
-          sendOnlineMsg({ type: 'PICKER_CANCEL', team: onlineSession.clientTeam });
-          return;
-        }
-        const { originalActor, cardObj, cardIdx, resumeTimerAfter } = pendingCardFlow;
-        const team = state.teams[originalActor];
-        if (cardObj) {
-          const insertAt = Math.min(cardIdx, team.cards.length);
-          team.cards.splice(insertAt, 0, cardObj);
-        }
-        if (state.mode !== 'realtime') {
-          state.turn.cardUsedThisTurn = false;
-          if (state.undoStack.length > 0) {
-            state.undoStack.pop();
-          }
-        }
-        pendingCardFlow = null;
-        closeModal('pickerModal');
-        saveStateToStorage();
-        renderAll();
-        showToast(`↩ 已取消發動，卡片已退回【${team.name}】手牌`);
-        if (state.mode === 'realtime') {
-          if (isOnlineHost()) broadcastOnlineState();
-        } else if (resumeTimerAfter && !state.turn.isTimedOut && state.phase === 'playing') {
-          startTimer();
-        } else if (isOnlineHost()) {
-          broadcastOnlineState();
-        }
       }
 
       function checkCounterOrExecute() {
@@ -17463,291 +18395,36 @@
         };
       }
 
-      function openZhuyinPickerModal(mode, targetTeamKey, actorTeamKey) {
-        const titleEl = document.getElementById('pickerModalTitle');
-        const subEl = document.getElementById('pickerModalSubtitle');
-        const cancelBtn = document.getElementById('btnCancelPicker');
-        const confirmFreezeBtn = document.getElementById('btnConfirmFreeze');
-        const contentEl = document.getElementById('pickerContent');
-        contentEl.innerHTML = '';
-
-        const canCancel = Boolean(pendingCardFlow && pendingCardFlow.bounceCount === 0);
-        cancelBtn.style.display = canCancel ? 'inline-flex' : 'none';
-        cancelBtn.style.justifyContent = 'center';
-        cancelBtn.onclick = canCancel ? cancelCardPicker : null;
-
-        const targetTeam = state.teams[targetTeamKey];
-        const actorTeam = state.teams[actorTeamKey];
-        const targetName = targetTeam.name;
-        const actorName = actorTeam.name;
-        const sourceGroups = targetTeam.zhuyin;
-
-        if (mode === 'STEAL') {
-          confirmFreezeBtn.style.display = 'none';
-          confirmFreezeBtn.onclick = null;
-          titleEl.textContent = `🥷 奪取對手注音｜目標：${targetName}`;
-          subEl.textContent = `請由【${actorName}】點選要奪取的 1 個【${targetName}】注音（標有「搶」代表己方尚未擁有，奪取後將納入己方；聲母與韻母各至少保留 1 個）：`;
-
-          const stealableCount =
-            (sourceGroups.initials.length > 1 ? sourceGroups.initials.length : 0) +
-            sourceGroups.medials.length +
-            (sourceGroups.finals.length > 1 ? sourceGroups.finals.length : 0);
-
-          if (stealableCount === 0) {
-            showToast(`🔒 ${targetName} 僅剩保底注音，無法再奪取！`);
-            finishCardFlow();
-            return;
-          }
-
-          const actorOwned = new Set([
-            ...actorTeam.zhuyin.initials,
-            ...actorTeam.zhuyin.medials,
-            ...actorTeam.zhuyin.finals
-          ]);
-
-          ZHUYIN_GROUP_META.forEach(meta => {
-            const list = sourceGroups[meta.key];
-            if (!list || list.length === 0) return;
-
-            const isProtectedGroup =
-              (meta.key === 'initials' || meta.key === 'finals') && list.length <= 1;
-
-            const sec = document.createElement('div');
-            sec.className = 'picker-section';
-
-            const lbl = document.createElement('div');
-            lbl.className = 'picker-label';
-            lbl.textContent = isProtectedGroup
-              ? `${meta.label}（剩 1 個｜🔒 保底保護不可奪取）`
-              : `${meta.label}（${list.length} 個可選）`;
-            sec.appendChild(lbl);
-
-            const grid = document.createElement('div');
-            grid.className = 'picker-grid';
-
-            list.forEach(sym => {
-              const btn = document.createElement('button');
-              btn.type = 'button';
-              const isNewForActor = !actorOwned.has(sym);
-              btn.className = `picker-tile remove-mode${isProtectedGroup ? ' is-protected' : (isNewForActor ? ' steal-new' : '')}`;
-              btn.textContent = sym;
-              if (isProtectedGroup) {
-                btn.disabled = true;
-                btn.title = '保護規則：聲母與韻母各至少保留 1 個';
-              } else {
-                btn.title = isNewForActor
-                  ? `己方尚未擁有「${sym}」，奪取後直接納入己方！`
-                  : `己方已擁有「${sym}」，奪取後僅從對手移除`;
-                btn.onclick = () => applyStealZhuyin(actorTeamKey, targetTeamKey, meta.key, sym);
-              }
-              grid.appendChild(btn);
-            });
-
-            sec.appendChild(grid);
-            contentEl.appendChild(sec);
-          });
-
-          openModal('pickerModal');
-          if (isOnlineHost()) broadcastOnlineState();
-          return;
-        }
-
-        if (mode === 'FREEZE') {
-          const alreadyFrozen = new Set(Array.isArray(targetTeam.frozenSymbols) ? targetTeam.frozenSymbols : []);
-          const unfrozenInitials = sourceGroups.initials.filter(s => !alreadyFrozen.has(s)).length;
-          const unfrozenMedials  = sourceGroups.medials.filter(s => !alreadyFrozen.has(s)).length;
-          const unfrozenFinals   = sourceGroups.finals.filter(s => !alreadyFrozen.has(s)).length;
-
-          // Protection rule: at least 1 initial and 1 final must remain unfrozen
-          const maxFreezable =
-            Math.max(0, unfrozenInitials - 1) +
-            unfrozenMedials +
-            Math.max(0, unfrozenFinals - 1);
-
-          if (maxFreezable === 0) {
-            showToast(`🔒 ${targetName} 僅剩保底注音，無法再冰封！`);
-            finishCardFlow();
-            return;
-          }
-
-          const maxFreeze = Math.min(3, maxFreezable);
-          const isRt = state.mode === 'realtime';
-          const freezeSec = (state.realtime && state.realtime.freezeDurationSec) || 12;
-          const timing = isRt ? `接下來 ${freezeSec} 秒` : ((targetTeamKey === state.turn.currentTeam) ? '本回合' : '下一回合');
-          titleEl.textContent = `❄️ 冰封對手注音｜目標：${targetName}`;
-          subEl.textContent = `請由【${actorName}】點選最多 ${maxFreeze} 個注音，於【${targetName}】${timing}暫時冰封禁用（保底規則：聲母與韻母各至少保留 1 個未冰封）：`;
-
-          const selectedSet = new Set();
-          const tileEntries = []; // { btn, groupKey, sym, lblEl, metaLabel, totalInGroup }
-          const groupLabelRefs = {};
-
-          const countRemainingUnfrozen = (groupKey) => {
-            return sourceGroups[groupKey].filter(s => !alreadyFrozen.has(s) && !selectedSet.has(s)).length;
-          };
-
-          const syncFreezeUI = () => {
-            confirmFreezeBtn.style.display = 'inline-flex';
-            confirmFreezeBtn.style.justifyContent = 'center';
-            confirmFreezeBtn.disabled = selectedSet.size === 0;
-            confirmFreezeBtn.textContent = selectedSet.size > 0
-              ? `❄️ 確認冰封（已選 ${selectedSet.size}/${maxFreeze} 個）`
-              : `❄️ 請點選上方注音（最多 ${maxFreeze} 個）`;
-
-            ZHUYIN_GROUP_META.forEach(meta => {
-              const lbl = groupLabelRefs[meta.key];
-              if (!lbl) return;
-              const list = sourceGroups[meta.key];
-              const rem = countRemainingUnfrozen(meta.key);
-              const needsProtection = (meta.key === 'initials' || meta.key === 'finals');
-              if (needsProtection && rem <= 1) {
-                lbl.textContent = `${meta.label}（${list.length} 個｜🔒 已達保底，需留 1 個未冰封）`;
-              } else {
-                lbl.textContent = `${meta.label}（${list.length} 個｜尚餘 ${rem} 個未冰封）`;
-              }
-            });
-
-            tileEntries.forEach(({ btn, groupKey, sym }) => {
-              const isAlready = alreadyFrozen.has(sym);
-              const isSelected = selectedSet.has(sym);
-              const needsProtection = (groupKey === 'initials' || groupKey === 'finals');
-              const remUnfrozen = countRemainingUnfrozen(groupKey);
-              const lockedByProtection = !isAlready && !isSelected && needsProtection && remUnfrozen <= 1;
-
-              btn.classList.toggle('is-selected', isSelected);
-              btn.classList.toggle('is-protected', isAlready || lockedByProtection);
-              btn.disabled = isAlready || lockedByProtection;
-              if (isAlready) {
-                btn.title = '此注音已被冰封';
-              } else if (lockedByProtection) {
-                btn.title = '保底保護：聲母與韻母各至少保留 1 個未冰封';
-              } else {
-                btn.title = isSelected ? '點擊取消選取' : '點擊選取冰封';
-              }
-            });
-          };
-
-          ZHUYIN_GROUP_META.forEach(meta => {
-            const list = sourceGroups[meta.key];
-            if (!list || list.length === 0) return;
-
-            const sec = document.createElement('div');
-            sec.className = 'picker-section';
-
-            const lbl = document.createElement('div');
-            lbl.className = 'picker-label';
-            groupLabelRefs[meta.key] = lbl;
-            sec.appendChild(lbl);
-
-            const grid = document.createElement('div');
-            grid.className = 'picker-grid';
-
-            list.forEach(sym => {
-              const btn = document.createElement('button');
-              btn.type = 'button';
-              btn.className = 'picker-tile freeze-mode';
-              btn.textContent = sym;
-              btn.onclick = () => {
-                if (alreadyFrozen.has(sym)) return;
-                if (selectedSet.has(sym)) {
-                  selectedSet.delete(sym);
-                } else {
-                  if (selectedSet.size >= maxFreeze) {
-                    showToast(`最多只能冰封 ${maxFreeze} 個注音！`);
-                    return;
-                  }
-                  const needsProtection = (meta.key === 'initials' || meta.key === 'finals');
-                  if (needsProtection && countRemainingUnfrozen(meta.key) <= 1) {
-                    showToast('🔒 保底保護：聲母與韻母各至少保留 1 個未冰封！');
-                    return;
-                  }
-                  selectedSet.add(sym);
-                }
-                syncFreezeUI();
-              };
-              tileEntries.push({ btn, groupKey: meta.key, sym });
-              grid.appendChild(btn);
-            });
-
-            sec.appendChild(grid);
-            contentEl.appendChild(sec);
-          });
-
-          syncFreezeUI();
-
-          confirmFreezeBtn.onclick = () => {
-            if (selectedSet.size === 0) return;
-            applyFreezeZhuyin(targetTeamKey, Array.from(selectedSet));
-          };
-
-          openModal('pickerModal');
-          if (isOnlineHost()) broadcastOnlineState();
-        }
-      }
-
-      function applyStealZhuyin(actorTeamKey, targetTeamKey, groupKey, symbol) {
-        if (isOnlineClient()) {
-          closeModal('pickerModal');
-          sendOnlineMsg({ type: 'PICKER_STEAL', team: onlineSession.clientTeam, groupKey, symbol });
-          return;
-        }
-        const actorTeam = state.teams[actorTeamKey];
-        const targetTeam = state.teams[targetTeamKey];
-        targetTeam.zhuyin[groupKey] = targetTeam.zhuyin[groupKey].filter(s => s !== symbol);
-        if (Array.isArray(targetTeam.frozenSymbols)) {
-          targetTeam.frozenSymbols = targetTeam.frozenSymbols.filter(s => s !== symbol);
-          if (targetTeam.frozenSymbols.length === 0) targetTeam.freezeRemainingMs = 0;
-        }
-
-        let toastMsg = '';
-        if (!actorTeam.zhuyin[groupKey].includes(symbol)) {
-          actorTeam.zhuyin[groupKey].push(symbol);
-          actorTeam.zhuyin[groupKey] = sortByPoolOrder(actorTeam.zhuyin[groupKey], groupKey);
-          state.turn.newlyAddedSymbol = { team: actorTeamKey, symbol };
-          toastMsg = `🥷 ${actorTeam.name} 從 ${targetTeam.name} 奪取注音「${symbol}」納入己方！`;
-        } else {
-          toastMsg = `🥷 ${actorTeam.name} 奪取並移除了 ${targetTeam.name} 的注音「${symbol}」（己方已擁有）！`;
-        }
-
-        sound.playCardUse();
-        closeModal('pickerModal');
-        showToast(toastMsg);
-        finishCardFlow();
-        if (state.mode !== 'realtime' && targetTeamKey === state.turn.currentTeam) {
-          scheduleWordValidation(true);
-        }
-      }
-
-      function applyFreezeZhuyin(targetTeamKey, symbols) {
-        if (isOnlineClient()) {
-          closeModal('pickerModal');
-          sendOnlineMsg({ type: 'PICKER_FREEZE', team: onlineSession.clientTeam, symbols });
-          return;
-        }
-        const targetTeam = state.teams[targetTeamKey];
-        const merged = new Set([...(targetTeam.frozenSymbols || []), ...symbols]);
-        targetTeam.frozenSymbols = Array.from(merged);
-        const isRt = state.mode === 'realtime';
-        const freezeSec = (state.realtime && state.realtime.freezeDurationSec) || 12;
-        if (isRt) {
-          targetTeam.freezeRemainingMs = freezeSec * 1000;
-        }
-        const timing = isRt ? ` ${freezeSec} 秒` : ((targetTeamKey === state.turn.currentTeam) ? '本回合' : '下一回合');
-        sound.playCardUse();
-        closeModal('pickerModal');
-        showToast(`❄️ 已冰封 ${targetTeam.name}${timing}注音：${symbols.join('、')}！`);
-        finishCardFlow();
-        if (!isRt && targetTeamKey === state.turn.currentTeam) {
-          scheduleWordValidation(true);
-        }
-      }
-
       /* ================= MODALS ================= */
+      function syncBodyScrollLock() {
+        const locked = Boolean(document.querySelector(
+          '.modal-overlay.open, .countdown-overlay.open, .highlight-overlay.open, .history-drawer.open, .tools-drawer.open'
+        ));
+        document.documentElement.classList.toggle('modal-scroll-locked', locked);
+        document.body.classList.toggle('modal-scroll-locked', locked);
+      }
+
+      document.addEventListener('wheel', (e) => {
+        if (e.target && e.target.closest && e.target.closest('.tools-drawer.open, .history-drawer.open')) return;
+        const openModals = document.querySelectorAll('.modal-overlay.open');
+        if (!openModals.length) return;
+        const overlay = (e.target && e.target.closest && e.target.closest('.modal-overlay.open')) || openModals[openModals.length - 1];
+        const box = overlay && overlay.querySelector('.modal-box');
+        if (!box) return;
+        if (!box.contains(e.target)) {
+          e.preventDefault();
+          box.scrollTop += e.deltaY;
+        }
+      }, { passive: false });
+
       function openModal(id) {
-        document.getElementById(id).classList.add('open');
+        document.getElementById(id)?.classList.add('open');
+        syncBodyScrollLock();
       }
 
       function closeModal(id) {
-        document.getElementById(id).classList.remove('open');
+        document.getElementById(id)?.classList.remove('open');
+        syncBodyScrollLock();
       }
 
       function closeAllActionModals() {
@@ -17763,7 +18440,7 @@
         rulesGuideState.onComplete = null;
         rulesGuideState.isStandalone = false;
         rulesGuideState.clientReadOnly = false;
-        ['rulesGuideModal', 'cardEncyclopediaModal', 'coinModal', 'drawModal', 'counterModal', 'pickerModal', 'onlineWaitModal', 'finishConfirmModal', 'victoryModal'].forEach(closeModal);
+        ['rulesGuideModal', 'cardEncyclopediaModal', 'coinModal', 'drawModal', 'counterModal', 'onlineWaitModal', 'finishConfirmModal', 'victoryModal'].forEach(closeModal);
       }
 
       function openDrawModal(ctx) {
@@ -18094,6 +18771,33 @@
         }
         renderHistoryDrawer();
         renderMobileZhuyinBar();
+        renderSpectatorCheerBar();
+        syncDangerVignette();
+      }
+
+      function renderSpectatorCheerBar() {
+        const bar = document.getElementById('spectatorCheerBar');
+        if (!bar) return;
+        const show = Boolean(
+          onlineSession.active &&
+          onlineSession.role === 'client' &&
+          onlineSession.clientTeam === 'spectator' &&
+          state.phase === 'playing'
+        );
+        bar.classList.toggle('show', show);
+        if (!show) return;
+        const redBtn = document.getElementById('btnCheerTeamRed');
+        const blueBtn = document.getElementById('btnCheerTeamBlue');
+        const redName = (state.teams?.red?.name) || '紅隊';
+        const blueName = (state.teams?.blue?.name) || '藍隊';
+        if (redBtn) {
+          redBtn.textContent = `🔴 ${redName}`;
+          redBtn.classList.toggle('is-active', onlineSession.spectatorCheerTeam !== 'blue');
+        }
+        if (blueBtn) {
+          blueBtn.textContent = `🔵 ${blueName}`;
+          blueBtn.classList.toggle('is-active', onlineSession.spectatorCheerTeam === 'blue');
+        }
       }
 
       function renderHeader() {
@@ -18121,25 +18825,32 @@
             onlinePill.classList.add('show');
             const isReconn = Boolean(isOnlineClient() && onlineSession.reconnecting && !onlineSession.connectedToHost);
             onlinePill.classList.toggle('is-reconnecting', isReconn);
+            const specCount = isOnlineHost() ? onlineSession.spectators.size : (onlineSession.spectatorCount || 0);
+            const specSuffix = specCount > 0 ? `・👀${specCount}` : '';
             if (isReconn) {
               onlinePill.textContent = `🔄 房號 ${onlineSession.roomCode}｜重連中...`;
               onlinePill.title = '與房主的連線中斷，正在自動重連（點擊可立即重試）';
             } else if (onlineSession.role === 'host') {
               const roleTag = onlineSession.hostSeat === 'spectator' ? '大螢幕' : (onlineSession.hostSeat === 'red' ? '房主・紅' : '房主・藍');
               const readyCount = (onlineSession.slots.red ? 1 : 0) + (onlineSession.slots.blue ? 1 : 0);
-              onlinePill.textContent = `📡 房號 ${onlineSession.roomCode}｜${roleTag} (${readyCount}/2)`;
-              onlinePill.title = '點擊複製房間邀請連結，讓隊友或斷線手機隨時補加入';
+              onlinePill.textContent = `📡 房號 ${onlineSession.roomCode}｜${roleTag} (${readyCount}/2)${specSuffix} ▾`;
+              onlinePill.title = '點擊展開「中途補掃 QR Code 小卡」（不暫停對戰）';
             } else {
-              const roleTag = onlineSession.clientTeam === 'red' ? '紅隊端' : '藍隊端';
-              onlinePill.textContent = `📡 房號 ${onlineSession.roomCode}｜${roleTag}`;
+              const roleTag = onlineSession.clientTeam === 'spectator'
+                ? '👀 觀戰端'
+                : (onlineSession.clientTeam === 'red' ? '紅隊端' : '藍隊端');
+              onlinePill.textContent = `📡 房號 ${onlineSession.roomCode}｜${roleTag}${specSuffix}`;
               onlinePill.title = '點擊複製房號';
             }
           } else {
             onlinePill.classList.remove('show', 'is-reconnecting');
+            closeMidGameQrPopover();
           }
         }
+        if (isOnlineHost() && document.getElementById('midGameQrPopover')?.classList.contains('open')) {
+          renderMidGameQrPopover();
+        }
         const proxyPill = document.getElementById('btnHostProxyToggle');
-        const drawerProxyBtn = document.getElementById('btnDrawerHostProxy');
         const showHostProxy = Boolean(isOnlineHost() && state.phase !== 'setup');
         const proxyOn = Boolean(onlineSession.hostProxyOverride);
         if (proxyPill) {
@@ -18150,17 +18861,6 @@
               ? '🔒 僅主持（點此代操）'
               : (onlineSession.hostSeat === 'red' ? '🔒 僅控紅隊（點此代操）' : '🔒 僅控藍隊（點此代操）');
             proxyPill.textContent = proxyOn ? '🎮 主持人代操中' : lockedLabel;
-          }
-        }
-        if (drawerProxyBtn) {
-          drawerProxyBtn.style.display = showHostProxy ? '' : 'none';
-          const dt = document.getElementById('drawerHostProxyTitle');
-          const db = document.getElementById('drawerHostProxyBadge');
-          if (dt) dt.textContent = proxyOn ? '🎮 主持人代操模式：開啟中' : '🔒 主持人代操模式：關閉';
-          if (db) {
-            db.textContent = proxyOn ? '可代操' : '防誤觸';
-            db.style.background = proxyOn ? '#fef3c7' : '';
-            db.style.color = proxyOn ? '#92400e' : '';
           }
         }
         document.getElementById('metaDeck').textContent = `❖ 牌堆 ${deckRemain}/${deckTotal}`;
@@ -18416,9 +19116,11 @@
           if (isClient) {
             banner.textContent = isWaitModalOpen
               ? '⏳ 等待房主與對戰準備中...'
-              : (curTeamKey === onlineSession.clientTeam
-                  ? `⚡ 輪到你（${curTeam.name}）作答！`
-                  : `⏳ 等待【${curTeam.name}】作答...`);
+              : (onlineSession.clientTeam === 'spectator'
+                  ? `👀 觀戰應援：正在收看【${curTeam.name}】作答中...`
+                  : (curTeamKey === onlineSession.clientTeam
+                      ? `⚡ 輪到你（${curTeam.name}）作答！`
+                      : `⏳ 等待【${curTeam.name}】作答...`));
           } else {
             banner.textContent = `現在輪到：${curTeam.name} 作答`;
           }
@@ -18490,9 +19192,6 @@
         const normalBtn = document.getElementById('btnPassNormal');
         const idiomBtn = document.getElementById('btnPassIdiom');
         const idiomBtnLabel = document.getElementById('btnPassIdiomLabel');
-        const bibleBtn = document.getElementById('btnPassBible');
-        const bibleBtnLabel = document.getElementById('btnPassBibleLabel');
-        const hintedBtn = document.getElementById('btnPassHinted');
         const consoleEl = document.getElementById('hostConsole');
 
         const raw = inputEl.value;
@@ -18514,35 +19213,17 @@
         if (isHintedWord) {
           normalBtn.disabled = true;
           idiomBtn.disabled = true;
-          bibleBtn.disabled = true;
-          bibleBtn.classList.remove('is-bible-hit');
           consoleEl.classList.remove('bible-declared');
-          hintedBtn.style.display = 'flex';
-          hintedBtn.disabled = !passAllowed;
         } else {
-          hintedBtn.style.display = 'none';
-          hintedBtn.disabled = true;
           normalBtn.disabled = !passAllowed;
           idiomBtn.disabled = !idiomPassAllowed;
-          bibleBtn.disabled = !biblePassAllowed;
-          bibleBtn.classList.toggle('is-bible-hit', isBibleHit && biblePassAllowed);
           consoleEl.classList.toggle('bible-declared', isBibleHit && biblePassAllowed);
         }
 
         if (!isHintedWord && passAllowed && !idiomPassAllowed && charLen > 0 && charLen < 4) {
           idiomBtnLabel.textContent = '🌟 成語（需 4 字）';
-        } else if (!isHintedWord && passAllowed && idiomPassAllowed && !v.isIdiom) {
-          idiomBtnLabel.textContent = '🌟 手動判成語';
         } else {
-          idiomBtnLabel.textContent = '🌟 成語通過';
-        }
-
-        if (!isHintedWord && isBibleHit && biblePassAllowed) {
-          bibleBtnLabel.textContent = '✝️ 聖經詞（已收錄）';
-        } else if (!isHintedWord && norm && !v.isChecking && v.bibleStatus === 'not_found') {
-          bibleBtnLabel.textContent = '✝️ 聖經詞（無收錄）';
-        } else {
-          bibleBtnLabel.textContent = '✝️ 聖經詞通過';
+          idiomBtnLabel.textContent = '🌟 強制成語通過';
         }
 
         document.getElementById('btnFailNormal').disabled = (state.phase !== 'playing');
@@ -18871,6 +19552,7 @@
         renderHistoryDrawer();
         document.getElementById('drawerBackdrop').classList.add('open');
         document.getElementById('historyDrawer').classList.add('open');
+        syncBodyScrollLock();
       }
 
       function closeHistoryDrawer() {
@@ -18878,6 +19560,7 @@
         if (!document.getElementById('toolsDrawer').classList.contains('open')) {
           document.getElementById('drawerBackdrop').classList.remove('open');
         }
+        syncBodyScrollLock();
       }
 
       function openToolsDrawer() {
@@ -18886,6 +19569,7 @@
         if (finishBtn) finishBtn.style.display = state.phase === 'setup' ? 'none' : '';
         document.getElementById('drawerBackdrop').classList.add('open');
         document.getElementById('toolsDrawer').classList.add('open');
+        syncBodyScrollLock();
       }
 
       function closeToolsDrawer() {
@@ -18893,12 +19577,14 @@
         if (!document.getElementById('historyDrawer').classList.contains('open')) {
           document.getElementById('drawerBackdrop').classList.remove('open');
         }
+        syncBodyScrollLock();
       }
 
       function closeAllDrawers() {
         document.getElementById('historyDrawer').classList.remove('open');
         document.getElementById('toolsDrawer').classList.remove('open');
         document.getElementById('drawerBackdrop').classList.remove('open');
+        syncBodyScrollLock();
       }
 
       function syncSetupFormWithState() {
@@ -18932,6 +19618,36 @@
       document.getElementById('btnHostSeatBlue').addEventListener('click', () => setHostSeat('blue'));
       document.getElementById('btnJoinTeamRed').addEventListener('click', () => setJoinTeam('red'));
       document.getElementById('btnJoinTeamBlue').addEventListener('click', () => setJoinTeam('blue'));
+      document.getElementById('btnJoinTeamSpectator')?.addEventListener('click', () => setJoinTeam('spectator'));
+
+      // #3 Lobby Custom Team Name (Client -> Host live sync)
+      const submitLobbyTeamName = (showSavedToast = true) => {
+        if (!isOnlineClient() || !onlineSession.connectedToHost) return;
+        const myTeam = onlineSession.clientTeam;
+        if (myTeam !== 'red' && myTeam !== 'blue') return;
+        const inp = document.getElementById('inputLobbyTeamName');
+        const cleanName = String(inp ? inp.value : '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 12);
+        if (!cleanName) {
+          if (showSavedToast) showToast('⚠️ 請輸入至少 1 個字作為隊名');
+          return;
+        }
+        state.teams[myTeam].name = cleanName;
+        sendOnlineMsg({
+          type: 'RENAME_TEAM',
+          clientId: onlineSession.clientId,
+          team: myTeam,
+          name: cleanName
+        });
+        updateOnlineLobbyUI();
+        if (showSavedToast) showToast(`✏️ 已套用本隊名稱：「${cleanName}」`);
+      };
+      document.getElementById('btnLobbySaveTeamName')?.addEventListener('click', () => submitLobbyTeamName(true));
+      document.getElementById('inputLobbyTeamName')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitLobbyTeamName(true);
+        }
+      });
 
       // Online Lobby controls
       document.getElementById('btnHostLaunchOnline').addEventListener('click', hostLaunchOnlineMatch);
@@ -18942,22 +19658,89 @@
       };
       document.getElementById('btnCloseOnlineLobby').addEventListener('click', leaveOnlineLobby);
       document.getElementById('btnCancelOnlineLobby').addEventListener('click', leaveOnlineLobby);
-      document.getElementById('metaOnline')?.addEventListener('click', () => {
+      document.getElementById('metaOnline')?.addEventListener('click', (e) => {
+        e.stopPropagation();
         if (!onlineSession.active || !onlineSession.roomCode) return;
+        if (isOnlineHost()) {
+          // #7 Non-pausing Mid-Game QR Code Popover
+          toggleMidGameQrPopover();
+          return;
+        }
         if (isOnlineClient() && !onlineSession.connectedToHost) {
           onlineSession.reconnectAttempts = 0;
           attemptClientPeerConnect();
           showToast(`🔄 正在重新連線房間 ${onlineSession.roomCode}...`);
           return;
         }
-        const info = getOnlineShareInfo(onlineSession.roomCode);
-        const textToCopy = isOnlineHost() ? info.copyText : onlineSession.roomCode;
-        navigator.clipboard?.writeText(textToCopy).then(() => {
-          showToast(isOnlineHost() && info.isWebLink
-            ? `🔗 已複製房間 ${onlineSession.roomCode} 邀請連結（可隨時補加入）`
-            : `📋 已複製房號：${onlineSession.roomCode}`);
+        navigator.clipboard?.writeText(onlineSession.roomCode).then(() => {
+          showToast(`📋 已複製房號：${onlineSession.roomCode}`);
         }).catch(() => showToast(`📡 目前房號：${onlineSession.roomCode}`));
       });
+
+      // #7 Mid-Game QR Popover controls
+      document.getElementById('btnCloseMidGameQr')?.addEventListener('click', closeMidGameQrPopover);
+      document.getElementById('btnMidQrCopyCode')?.addEventListener('click', () => {
+        if (!onlineSession.roomCode) return;
+        navigator.clipboard?.writeText(onlineSession.roomCode).then(() => {
+          showToast(`📋 已複製房號：${onlineSession.roomCode}`);
+        }).catch(() => showToast(`房號：${onlineSession.roomCode}`));
+      });
+      document.getElementById('btnMidQrCopyLink')?.addEventListener('click', () => {
+        if (!onlineSession.roomCode) return;
+        const info = getOnlineShareInfo(onlineSession.roomCode);
+        navigator.clipboard?.writeText(info.copyText).then(() => {
+          showToast(info.isWebLink
+            ? `🔗 已複製房間 ${onlineSession.roomCode} 邀請連結（可隨時補掃加入）`
+            : `📋 已複製房號：${onlineSession.roomCode}`);
+        }).catch(() => showToast(`房號：${onlineSession.roomCode}`));
+      });
+      document.addEventListener('click', (e) => {
+        const pop = document.getElementById('midGameQrPopover');
+        if (!pop || !pop.classList.contains('open')) return;
+        const pill = document.getElementById('metaOnline');
+        if (pop.contains(e.target) || (pill && pill.contains(e.target))) return;
+        closeMidGameQrPopover();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMidGameQrPopover();
+      });
+
+      // #6 Spectator Cheer Bar controls (ONLY 加油 / 煙火 / 愛心, with 2.2s anti-spam cooldown)
+      document.getElementById('btnCheerTeamRed')?.addEventListener('click', () => {
+        onlineSession.spectatorCheerTeam = 'red';
+        renderSpectatorCheerBar();
+      });
+      document.getElementById('btnCheerTeamBlue')?.addEventListener('click', () => {
+        onlineSession.spectatorCheerTeam = 'blue';
+        renderSpectatorCheerBar();
+      });
+      document.querySelectorAll('#spectatorCheerBar .cheer-send-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!isOnlineClient() || onlineSession.clientTeam !== 'spectator' || state.phase !== 'playing') return;
+          const now = Date.now();
+          const CHEER_CD_MS = 2200;
+          if (now - onlineSession.lastCheerSentAt < CHEER_CD_MS) return;
+          const kind = btn.dataset.cheer;
+          if (kind !== 'cheer' && kind !== 'firework' && kind !== 'heart') return;
+          const targetTeam = onlineSession.spectatorCheerTeam === 'blue' ? 'blue' : 'red';
+          onlineSession.lastCheerSentAt = now;
+          sendOnlineMsg({
+            type: 'CHEER',
+            clientId: onlineSession.clientId,
+            team: targetTeam,
+            kind
+          });
+          // Brief gentle cooldown lock on the 3 cheer buttons to prevent spamming
+          const allCheerBtns = document.querySelectorAll('#spectatorCheerBar .cheer-send-btn');
+          allCheerBtns.forEach(b => { b.disabled = true; });
+          if (onlineSession.cheerCooldownTimer) clearTimeout(onlineSession.cheerCooldownTimer);
+          onlineSession.cheerCooldownTimer = setTimeout(() => {
+            onlineSession.cheerCooldownTimer = null;
+            allCheerBtns.forEach(b => { b.disabled = false; });
+          }, CHEER_CD_MS);
+        });
+      });
+
       document.getElementById('btnCopyRoomCode').addEventListener('click', () => {
         if (!onlineSession.roomCode) return;
         navigator.clipboard?.writeText(onlineSession.roomCode).then(() => {
@@ -18978,6 +19761,9 @@
         publicUrlInput.addEventListener('input', () => {
           try { localStorage.setItem(PUBLIC_URL_STORAGE_KEY, publicUrlInput.value.trim()); } catch (_) {}
           renderLobbyQrCode();
+          if (isOnlineHost() && document.getElementById('midGameQrPopover')?.classList.contains('open')) {
+            renderMidGameQrPopover();
+          }
         });
       }
 
@@ -19167,8 +19953,6 @@
 
       document.getElementById('btnPassNormal').addEventListener('click', () => { if (!isOnlineClient()) handlePass('normal'); });
       document.getElementById('btnPassIdiom').addEventListener('click', () => { if (!isOnlineClient()) handlePass('idiom'); });
-      document.getElementById('btnPassBible').addEventListener('click', () => { if (!isOnlineClient()) handlePass('bible'); });
-      document.getElementById('btnPassHinted').addEventListener('click', () => { if (!isOnlineClient()) handlePass('hinted'); });
       document.getElementById('btnFailNormal').addEventListener('click', () => { if (!isOnlineClient()) handleFailOrTimeout(false); });
       document.getElementById('btnGiveUpTurn').addEventListener('click', () => { if (!isOnlineClient()) handleFailOrTimeout(false); });
 
@@ -19272,12 +20056,8 @@
       document.getElementById('btnUseCounter').addEventListener('click', () => handleCounterDecision(true));
       document.getElementById('btnDeclineCounter').addEventListener('click', () => handleCounterDecision(false));
 
-      // Host Proxy Override toggle (topbar pill + tools drawer button)
+      // Host Proxy Override toggle (topbar pill)
       document.getElementById('btnHostProxyToggle')?.addEventListener('click', toggleHostProxyOverride);
-      document.getElementById('btnDrawerHostProxy')?.addEventListener('click', () => {
-        toggleHostProxyOverride();
-        closeToolsDrawer();
-      });
 
       // History & Tools drawers
       document.getElementById('btnOpenToolsDrawer').addEventListener('click', openToolsDrawer);
@@ -19513,12 +20293,22 @@
         });
       }
 
-      // Battle BGM lifecycle & pinch-speed intensity sync
+      // Battle BGM & Mute topbar button helpers (keep icon + collapsible label for compact mobile bar)
+      function updateMuteToggleBtn() {
+        const btn = document.getElementById('btnToggleMute');
+        if (!btn) return;
+        btn.innerHTML = sound.muted
+          ? '<span class="tool-btn-ico">🔇</span><span class="tool-btn-label"> 已靜音</span>'
+          : '<span class="tool-btn-ico">🔊</span><span class="tool-btn-label"> 音效開</span>';
+      }
+
       function updateBgmToggleBtn() {
         const btn = document.getElementById('btnToggleBgm');
         if (!btn) return;
         const active = sound.bgmEnabled && !sound.muted;
-        btn.textContent = active ? '🎵 音樂開' : '🎵 音樂關';
+        btn.innerHTML = active
+          ? '<span class="tool-btn-ico">🎵</span><span class="tool-btn-label"> 音樂開</span>'
+          : '<span class="tool-btn-ico">🔕</span><span class="tool-btn-label"> 音樂關</span>';
       }
 
       function updateBgmPinchState() {
@@ -19558,7 +20348,7 @@
       // Mute toggle
       document.getElementById('btnToggleMute').addEventListener('click', () => {
         sound.muted = !sound.muted;
-        document.getElementById('btnToggleMute').textContent = sound.muted ? '🔇 已靜音' : '🔊 音效開';
+        updateMuteToggleBtn();
         if (sound.muted) {
           sound.stopBgm();
         } else {
@@ -19575,7 +20365,7 @@
         btnToggleBgmEl.addEventListener('click', () => {
           if (sound.muted) {
             sound.muted = false;
-            document.getElementById('btnToggleMute').textContent = '🔊 音效開';
+            updateMuteToggleBtn();
           }
           const next = !sound.bgmEnabled;
           sound.setBgmEnabled(next);
@@ -19593,48 +20383,71 @@
         }
       });
 
-      document.getElementById('btnDownloadOffline').addEventListener('click', () => {
-        closeToolsDrawer();
-        const blob = new Blob([PRISTINE_HTML], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'index.html';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
-        const inIframe = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
-        showToast(inIframe
-          ? '💾 已嘗試下載「index.html」（若預覽視窗阻擋下載，請改用「📋 複製完整 HTML 原始碼」或開新分頁下載）'
-          : '💾 已觸發下載「index.html」，請至電腦「下載（Downloads）」資料夾查看！');
+      let offlineExportBlobUrl = null;
+      function getOfflineExportBlobUrl() {
+        if (!offlineExportBlobUrl) {
+          const blob = new Blob([PRISTINE_HTML], { type: 'application/octet-stream' });
+          offlineExportBlobUrl = URL.createObjectURL(blob);
+        }
+        return offlineExportBlobUrl;
+      }
+      window.addEventListener('pagehide', () => {
+        if (offlineExportBlobUrl) {
+          try { URL.revokeObjectURL(offlineExportBlobUrl); } catch (_) {}
+          offlineExportBlobUrl = null;
+        }
       });
 
-      document.getElementById('btnCopyOfflineHtml').addEventListener('click', async () => {
-        closeToolsDrawer();
+      async function copyOfflineHtmlToClipboard() {
         const fallbackCopy = () => {
           const ta = document.createElement('textarea');
           ta.value = PRISTINE_HTML;
           ta.style.position = 'fixed';
+          ta.style.top = '0';
+          ta.style.left = '0';
           ta.style.opacity = '0';
           document.body.appendChild(ta);
+          ta.focus();
           ta.select();
-          const ok = document.execCommand('copy');
+          let ok = false;
+          try { ok = document.execCommand('copy'); } catch (_) {}
           ta.remove();
           return ok;
         };
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             await navigator.clipboard.writeText(PRISTINE_HTML);
-            showToast('📋 已複製完整 index.html 程式碼！可直接到 GitHub 貼上建立檔案！');
-            return;
+            showToast('📋 已複製完整 index.html 程式碼！可直接到 GitHub 貼上覆蓋！');
+            return true;
           }
         } catch (_) {}
         if (fallbackCopy()) {
-          showToast('📋 已複製完整 index.html 程式碼！可直接到 GitHub 貼上建立檔案！');
-        } else {
-          showToast('⚠️ 剪貼簿權限受限，請改從外部瀏覽器開啟再複製或下載。');
+          showToast('📋 已複製完整 index.html 程式碼！可直接到 GitHub 貼上覆蓋！');
+          return true;
         }
+        showToast('⚠️ 剪貼簿權限受限，請改從外部新分頁開啟再下載或複製。');
+        return false;
+      }
+
+      document.getElementById('btnOpenOfflineExport')?.addEventListener('click', () => {
+        closeToolsDrawer();
+        const url = getOfflineExportBlobUrl();
+        const sizeKb = Math.max(1, Math.round(new Blob([PRISTINE_HTML]).size / 1024));
+        const sizeBadge = document.getElementById('exportFileSizeBadge');
+        if (sizeBadge) sizeBadge.textContent = `index.html・約 ${sizeKb} KB`;
+        const directLink = document.getElementById('exportDirectLink');
+        if (directLink) {
+          directLink.href = url;
+          directLink.download = 'index.html';
+        }
+        openModal('exportOfflineModal');
+      });
+
+      document.getElementById('btnCloseExportOffline')?.addEventListener('click', () => {
+        closeModal('exportOfflineModal');
+      });
+      document.getElementById('btnExportModalCopy')?.addEventListener('click', () => {
+        copyOfflineHtmlToClipboard();
       });
 
       // Manual Finish / Settlement (with confirmation)
@@ -20013,24 +20826,35 @@
         const joinInput = document.getElementById('inputJoinRoomCode');
         if (joinInput) joinInput.value = inviteRoom;
         let inviteTeam = (urlParams.get('team') || '').toLowerCase();
-        if (inviteTeam !== 'blue' && inviteTeam !== 'red') {
+        if (inviteTeam !== 'blue' && inviteTeam !== 'red' && inviteTeam !== 'spectator') {
           try {
             const rawSaved = sessionStorage.getItem(LAST_ONLINE_SESSION_KEY);
             if (rawSaved) {
               const parsed = JSON.parse(rawSaved);
-              if (parsed && parsed.roomCode === inviteRoom && (parsed.team === 'blue' || parsed.team === 'red')) {
+              if (parsed && parsed.roomCode === inviteRoom && (parsed.team === 'blue' || parsed.team === 'red' || parsed.team === 'spectator')) {
                 inviteTeam = parsed.team;
               }
             }
           } catch (_) {}
         }
-        if (inviteTeam === 'blue' || inviteTeam === 'red') selectedJoinTeam = inviteTeam;
+        if (inviteTeam === 'blue' || inviteTeam === 'red' || inviteTeam === 'spectator') selectedJoinTeam = inviteTeam;
         syncSetupUiState();
-        const teamHint = inviteTeam === 'blue' ? '（已自動記住：🔵 藍隊）' : (inviteTeam === 'red' ? '（已自動記住：🔴 紅隊）' : '，請選擇陣營並點擊加入');
+        const teamHint = inviteTeam === 'blue'
+          ? '（已自動記住：🔵 藍隊）'
+          : (inviteTeam === 'red'
+              ? '（已自動記住：🔴 紅隊）'
+              : (inviteTeam === 'spectator' ? '（已自動記住：👀 觀戰應援）' : '，請選擇陣營或觀戰並點擊加入'));
         showToast(`📡 偵測到房間「${inviteRoom}」${teamHint}！`);
       } else {
         const saved = loadStateFromStorage();
-        if (saved && saved.phase === 'playing' && (!saved.realtime || saved.realtime.playType !== 'online')) {
+        const isFreshSave = !saved || !saved.savedAt || (Date.now() - saved.savedAt) < 6 * 60 * 60 * 1000;
+        const hasRealProgress = Boolean(saved && (
+          (Array.isArray(saved.usedWords) && saved.usedWords.length > 0) ||
+          (saved.mode === 'realtime'
+            ? ((saved.realtime && saved.realtime.attackCount > 0) || saved.teams.red.hp < saved.teams.red.maxHp || saved.teams.blue.hp < saved.teams.blue.maxHp)
+            : (saved.teams.red.score !== 0 || saved.teams.blue.score !== 0 || (saved.turn && saved.turn.roundNumber > 1)))
+        ));
+        if (saved && saved.phase === 'playing' && (!saved.realtime || saved.realtime.playType !== 'online') && isFreshSave && hasRealProgress) {
           const resumeBtn = document.getElementById('btnResumeSaved');
           resumeBtn.style.display = 'inline-block';
           resumeBtn.textContent = saved.mode === 'realtime'
@@ -20057,5 +20881,6 @@
       }
 
       renderAll();
+      syncBodyScrollLock();
     })();
   </script></body></html>
