@@ -7,8 +7,10 @@
   <title>拼字對決｜注音雙隊對戰系統</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23181a1f'/%3E%3Ctext x='32' y='46' font-size='38' font-weight='900' text-anchor='middle' fill='%23ffffff' font-family='sans-serif'%3E%E6%8B%BC%3C/text%3E%3C/svg%3E">
   <meta name="description" content="實體團康遊戲《拼字對決》網頁版，支援經典回合制與即時血量對戰、多機連線、純台灣教育部辭典與和合本聖經自動檢核、功能卡實戰特效與 5–10 秒精采回顧，完整適配電腦、平板與手機。">
+  <meta name="color-scheme" content="light only">
   <style>
     :root {
+      color-scheme: light;
       --bg-canvas: #f4f2ec;
       --bg-surface: #ffffff;
       --bg-subtle: #ebe8e0;
@@ -64,6 +66,7 @@
 
     html, body {
       height: 100%;
+      color-scheme: light;
       font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", system-ui, -apple-system, sans-serif;
       background-color: var(--bg-canvas);
       color: var(--ink-primary);
@@ -71,8 +74,27 @@
       line-height: 1.45;
     }
 
-    button, input, select {
+    button, input, select, textarea {
       font-family: inherit;
+    }
+
+    input, select, textarea {
+      color: var(--ink-primary);
+      -webkit-text-fill-color: var(--ink-primary);
+      caret-color: var(--ink-primary);
+      color-scheme: light;
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: #8c95a6;
+      -webkit-text-fill-color: #8c95a6;
+      opacity: 1;
+    }
+
+    input:disabled, select:disabled, textarea:disabled {
+      color: var(--ink-muted);
+      -webkit-text-fill-color: var(--ink-muted);
+      opacity: 1;
     }
 
     button {
@@ -1727,6 +1749,7 @@
       font-size: 1rem;
       font-weight: 700;
       background: #ffffff;
+      color: var(--ink-primary);
     }
 
     .field-input:focus {
@@ -2258,6 +2281,32 @@
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.35; transform: scale(0.8); }
     }
+    .hl-header-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hl-pause-hint {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #e2e8f0;
+      font-size: 0.8rem;
+      font-weight: 800;
+      pointer-events: none;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .highlight-overlay.is-paused .hl-pause-hint {
+      background: rgba(250, 204, 21, 0.24);
+      border-color: #fde047;
+      color: #fef08a;
+    }
+    .highlight-overlay.is-paused .hl-rec-dot {
+      background: #facc15;
+      box-shadow: 0 0 10px #facc15;
+      animation: none;
+    }
     .hl-skip-btn {
       padding: 7px 16px;
       border-radius: 999px;
@@ -2281,6 +2330,7 @@
       position: relative;
       padding: 8px 0;
       min-height: 0;
+      cursor: pointer;
     }
     .hl-scene-card {
       position: relative;
@@ -3635,7 +3685,7 @@
       font-size: 0.76rem;
       font-family: inherit;
       background: #ffffff;
-      color: var(--ink-main);
+      color: var(--ink-primary);
     }
 
     .room-url-input:focus {
@@ -6466,8 +6516,11 @@
     <div class="hl-topbar">
       <div id="hlProgressRow" class="hl-progress-row"></div>
       <div class="hl-header-row">
-        <span class="hl-rec-badge"><span class="hl-rec-dot"></span>🎬 本場精采回顧</span>
-        <button id="btnSkipHighlight" class="hl-skip-btn" type="button">⏭ 跳過</button>
+        <span class="hl-rec-badge"><span class="hl-rec-dot"></span><span id="hlRecLabel">🎬 精采回顧</span></span>
+        <div class="hl-header-actions">
+          <span id="hlPauseHint" class="hl-pause-hint">👆 點畫面暫停</span>
+          <button id="btnSkipHighlight" class="hl-skip-btn" type="button">⏭ 跳過</button>
+        </div>
       </div>
     </div>
     <div id="hlStage" class="hl-stage"></div>
@@ -10332,16 +10385,16 @@
             blueHp: ev.blueHp,
             theme: ev.team,
             soundKind: 'normal',
-            beatPill: '🔥 成語大爆擊',
+            beatPill: '🔥 成語爆擊',
             team: ev.team,
             hero: `「${ev.word}」`,
             heroGold: true,
-            sub: `${teamName(ev.team)} 霸氣甩出成語，重創 ${teamName(ev.target)}！`,
+            sub: '',
             delta: `-${ev.damage} 血 🔥`,
             deltaClass: 'is-crit',
             quip: pickQuip('idiom'),
             quipClass: 'is-hot',
-            durationMs: 1700
+            durationMs: 2500
           });
         }
 
@@ -10357,16 +10410,16 @@
             blueHp: ev.blueHp,
             theme: 'bible',
             soundKind: 'bible',
-            beatPill: '✝️ 聖經神來一筆',
+            beatPill: '✝️ 聖經詞',
             team: ev.team,
             hero: `「${ev.word}」`,
             heroGold: true,
-            sub: `${teamName(ev.team)} 命中聖經詞${ev.bibleRef ? `（${ev.bibleRef}）` : ''}＋翻牌抽卡！`,
+            sub: '',
             delta: `-${ev.damage} 血 ＋ 🎁 抽卡`,
             deltaClass: 'is-crit',
             quip: pickQuip('bible'),
             quipClass: 'is-bible',
-            durationMs: 1750
+            durationMs: 2500
           });
         }
 
@@ -10384,16 +10437,16 @@
             blueHp: ev.blueHp,
             theme: ev.team,
             soundKind: 'normal',
-            beatPill: isClutch ? '💚 殘血神救命' : '💚 關鍵治癒',
+            beatPill: isClutch ? '💚 殘血救命' : '💚 治癒',
             team: ev.team,
             hero: `💚 +${ev.gained} 血`,
             heroGold: false,
-            sub: `${teamName(ev.team)} 血量拉回 ${ev.hpAfter}/${maxHp}，拒絕投降！`,
-            delta: `血量 ${ev.hpBefore} → ${ev.hpAfter}`,
+            sub: '',
+            delta: `${ev.hpBefore} → ${ev.hpAfter} 血`,
             deltaClass: 'is-heal',
             quip: pickQuip('heal'),
             quipClass: '',
-            durationMs: 1650
+            durationMs: 2500
           });
         }
 
@@ -10430,40 +10483,38 @@
             blueHp: ev.blueHp,
             theme: 'funny',
             soundKind: 'funny',
-            beatPill: '😵 本場搞笑插曲',
+            beatPill: '😵 搞笑翻車',
             team: ev.team,
             hero: ev.word ? `「${ev.word}」❌` : '⏳ 罰停 5 秒',
             heroGold: false,
-            sub: bestFailStreak.count >= 2
-              ? `${teamName(ev.team)} 連續 ${bestFailStreak.count} 次違規吃罰停，全場笑翻！`
-              : `${teamName(ev.team)} 累計第 ${totalFailsForTeam} 次違規冷卻，急到打滑！`,
-            delta: '❄️ 罰停冷卻 5 秒',
+            sub: '',
+            delta: bestFailStreak.count >= 2 ? `連吃 ${bestFailStreak.count} 次罰停` : `累計 ${totalFailsForTeam} 次罰停`,
             deltaClass: 'is-funny',
             quip: pickQuip('fail'),
             quipClass: 'is-funny',
-            durationMs: 1700
+            durationMs: 2500
           });
         }
 
         // 5. Disruptive function card (INK / FREEZE / SWIRL / STEAL / LOCK)
         const cardWeight = { INK: 88, FREEZE: 86, SWIRL: 84, STEAL: 82, LOCK: 78 };
         const cardTitleMap = {
-          INK: '🦑 墨汁噴射',
-          FREEZE: '❄️ 瞬凍冰封',
+          INK: '🦑 墨汁',
+          FREEZE: '❄️ 瞬凍',
           SWIRL: '🌪️ 大風吹',
-          STEAL: '🥷 奪取注音',
-          LOCK: '🎯 鎖定指定音'
+          STEAL: '🥷 奪取',
+          LOCK: '🎯 鎖定'
         };
         const disruptCards = priorEvents.filter(e => e.kind === 'card' && cardWeight[e.cardType]);
         if (disruptCards.length > 0) {
           disruptCards.sort((a, b) => (cardWeight[b.cardType] || 0) - (cardWeight[a.cardType] || 0));
           const ev = disruptCards[0];
-          let cardSub = `${teamName(ev.team)} 狠甩功能卡干擾 ${teamName(ev.target)}！`;
-          if (ev.cardType === 'INK') cardSub = `${teamName(ev.target)} 有 ${ev.count || 2} 個注音瞬間被黑墨蓋住！`;
-          else if (ev.cardType === 'FREEZE') cardSub = `凍住 ${teamName(ev.target)} 的「${(ev.symbols || []).join('、')}」！`;
-          else if (ev.cardType === 'STEAL') cardSub = `直接從 ${teamName(ev.target)} 手上搶走「${ev.symbol || ''}」！`;
-          else if (ev.cardType === 'SWIRL') cardSub = `把 ${teamName(ev.target)} 的 ${ev.count || 2} 個注音直接吹換！`;
-          else if (ev.cardType === 'LOCK') cardSub = `逼迫 ${teamName(ev.target)} 下個詞必用「${ev.symbol || ''}」！`;
+          let cardDelta = `命中 ${teamName(ev.target)}`;
+          if (ev.cardType === 'INK') cardDelta = `遮住 ${ev.count || 2} 注音`;
+          else if (ev.cardType === 'FREEZE') cardDelta = `凍住 ${(ev.symbols || []).join('、')}`;
+          else if (ev.cardType === 'STEAL') cardDelta = `搶走「${ev.symbol || ''}」`;
+          else if (ev.cardType === 'SWIRL') cardDelta = `吹換 ${ev.count || 2} 注音`;
+          else if (ev.cardType === 'LOCK') cardDelta = `鎖定「${ev.symbol || ''}」`;
           candidates.push({
             cat: 'card',
             priority: cardWeight[ev.cardType],
@@ -10472,16 +10523,16 @@
             blueHp: ev.blueHp,
             theme: ev.team,
             soundKind: 'normal',
-            beatPill: '🃏 關鍵干擾卡',
+            beatPill: '🃏 功能卡',
             team: ev.team,
             hero: cardTitleMap[ev.cardType],
             heroGold: false,
-            sub: cardSub,
-            delta: `🎯 命中 ${teamName(ev.target)}`,
+            sub: '',
+            delta: cardDelta,
             deltaClass: 'is-funny',
             quip: pickQuip(ev.cardType === 'INK' ? 'ink' : 'disrupt'),
             quipClass: 'is-hot',
-            durationMs: 1650
+            durationMs: 2500
           });
         }
 
@@ -10519,16 +10570,16 @@
             blueHp: ev.blueHp,
             theme: ev.team,
             soundKind: 'normal',
-            beatPill: `⚡ ${bestStreak.len} 連擊壓制`,
+            beatPill: `⚡ ${bestStreak.len} 連擊`,
             team: ev.team,
             hero: bestStreak.words.join(' → '),
             heroGold: false,
-            sub: `${teamName(ev.team)} 連續輸出不給喘息空間！`,
+            sub: '',
             delta: `🔥 ${bestStreak.len} 連命中`,
             deltaClass: 'is-crit',
             quip: pickQuip('streak'),
             quipClass: 'is-hot',
-            durationMs: 1650
+            durationMs: 2500
           });
         }
 
@@ -10544,16 +10595,16 @@
             blueHp: ev.blueHp,
             theme: ev.team,
             soundKind: 'normal',
-            beatPill: '⚡ 開局先聲奪人',
+            beatPill: '⚡ 先聲奪人',
             team: ev.team,
             hero: `「${ev.word}」`,
             heroGold: false,
-            sub: `${teamName(ev.team)} 搶先破冰打響第一砲！`,
+            sub: '',
             delta: `-${ev.damage} 血`,
             deltaClass: '',
             quip: pickQuip('opener'),
             quipClass: '',
-            durationMs: 1600
+            durationMs: 2500
           });
         }
 
@@ -10592,18 +10643,16 @@
             blueHp: climaxEvent.blueHp,
             theme: climaxEvent.category === 'bible' ? 'bible' : 'ko',
             soundKind: 'ko',
-            beatPill: climaxEvent.isKo ? '🔥 壓軸 K.O. 最後一擊' : '🔥 關鍵致勝一擊',
+            beatPill: climaxEvent.isKo ? '🔥 壓軸 K.O.' : '🔥 致勝一擊',
             team: wTeam,
             hero: `「${climaxEvent.word}」`,
             heroGold: true,
-            sub: climaxEvent.isKo
-              ? `${teamName(wTeam)} 終結對手最後血量，霸氣拿下勝利！`
-              : `${teamName(wTeam)} 奠定勝基的關鍵攻勢！`,
+            sub: '',
             delta: climaxEvent.isKo ? `💥 K.O.！-${climaxEvent.damage} 血` : `-${climaxEvent.damage} 血`,
             deltaClass: 'is-crit',
             quip: pickQuip(koQuipKey),
             quipClass: climaxEvent.category === 'bible' ? 'is-bible' : 'is-hot',
-            durationMs: 2250
+            durationMs: 2800
           });
         }
 
@@ -10625,7 +10674,7 @@
               team: resolvedWinner,
               emoji: '🔥',
               title: '絕地逆轉王',
-              desc: maxDeficit >= 2 ? `曾落後 ${maxDeficit} 血硬是翻盤！` : `僅剩 ${wHpNow} 血驚險反殺！`
+              desc: maxDeficit >= 2 ? `落後 ${maxDeficit} 血翻盤` : `剩 ${wHpNow} 血反殺`
             });
           }
         }
@@ -10641,7 +10690,7 @@
             team: t,
             emoji: '✝️',
             title: '聖經達人',
-            desc: `命中 ${cnt} 個聖經詞，真的有在讀經！`
+            desc: `${cnt} 個聖經詞`
           });
         }
 
@@ -10656,7 +10705,7 @@
             team: t,
             emoji: '📖',
             title: '成語狙擊手',
-            desc: `甩出 ${cnt} 次 -3 血成語爆擊！`
+            desc: `${cnt} 次 -3 血爆擊`
           });
         }
 
@@ -10671,7 +10720,7 @@
             team: t,
             emoji: '😵',
             title: '傻眼罰停王',
-            desc: `吞下 ${cnt} 次違規罰停，冷靜啊！`
+            desc: `違規 ${cnt} 次`
           });
         }
 
@@ -10684,7 +10733,7 @@
             team: t,
             emoji: '⚡',
             title: '連擊快手',
-            desc: `創下全場最高 ${cnt} 連擊輸出！`
+            desc: `最高 ${cnt} 連擊`
           });
         }
 
@@ -10705,7 +10754,7 @@
             team: t,
             emoji: '🃏',
             title: '干擾大師',
-            desc: `發動 ${cnt} 張干擾功能卡搞心態！`
+            desc: `發動 ${cnt} 張卡`
           });
         }
         if (healGains.red > 0 || healGains.blue > 0) {
@@ -10716,7 +10765,7 @@
             team: t,
             emoji: '💚',
             title: '續命大師',
-            desc: `累計回補 +${g} 滴救命血量！`
+            desc: `回血 +${g}`
           });
         }
 
@@ -10729,7 +10778,7 @@
             team: resolvedWinner,
             emoji: '🏆',
             title: '本場 MVP',
-            desc: `歷時 ${formatHighlightTime(totalMs)} 奪下最終勝利！`
+            desc: `${formatHighlightTime(totalMs)} 奪勝`
           });
         }
         const topAttacker = totalHitsRed >= totalHitsBlue ? 'red' : 'blue';
@@ -10737,15 +10786,15 @@
           score: 65,
           team: topAttacker,
           emoji: '⚔️',
-          title: '火力輸出王',
-          desc: `全場共命中 ${Math.max(totalHitsRed, totalHitsBlue)} 個合法詞語！`
+          title: '輸出王',
+          desc: `命中 ${Math.max(totalHitsRed, totalHitsBlue)} 詞`
         });
         awardsPool.push({
           score: 60,
           team: oppositeTeam(topAttacker),
           emoji: '🛡️',
-          title: '永不放棄獎',
-          desc: `全力拼到最後一刻，值得掌聲！`
+          title: '堅持到底',
+          desc: '拼到最後'
         });
 
         awardsPool.sort((a, b) => b.score - a.score);
@@ -10769,12 +10818,12 @@
           blueHp: finalBlueHp,
           theme: 'award',
           soundKind: 'award',
-          beatPill: '🏅 本場趣味稱號頒獎',
+          beatPill: '🏅 本場稱號',
           team: resolvedWinner || 'red',
           awards: pickedAwards,
           quip: resolvedWinner ? `${teamName(resolvedWinner)} WIN!` : '精采平手！',
           quipClass: 'is-bible',
-          durationMs: 2200
+          durationMs: 2800
         });
 
         return {
@@ -10844,37 +10893,164 @@
         `;
       }
 
+      let hlPlayback = null;
+
+      function updateHighlightPauseUI(isPaused) {
+        const overlay = document.getElementById('highlightOverlay');
+        const recLabel = document.getElementById('hlRecLabel');
+        const pauseHint = document.getElementById('hlPauseHint');
+        if (overlay) overlay.classList.toggle('is-paused', Boolean(isPaused));
+        if (recLabel) recLabel.textContent = isPaused ? '⏸ 回顧已暫停' : '🎬 精采回顧';
+        if (pauseHint) pauseHint.textContent = isPaused ? '▶ 點畫面繼續' : '👆 點畫面暫停';
+      }
+
+      function animateHighlightProgressBar(beatIdx, fromPct, durationMs) {
+        const progRow = document.getElementById('hlProgressRow');
+        if (!progRow) return;
+        const segs = progRow.querySelectorAll('.hl-progress-seg');
+        segs.forEach((seg, idx) => {
+          const fill = seg.querySelector('.hl-progress-fill');
+          seg.classList.toggle('is-done', idx < beatIdx);
+          if (!fill) return;
+          if (idx < beatIdx) {
+            fill.style.transition = 'none';
+            fill.style.width = '100%';
+          } else if (idx > beatIdx) {
+            fill.style.transition = 'none';
+            fill.style.width = '0%';
+          } else {
+            fill.style.transition = 'none';
+            fill.style.width = `${Math.max(0, Math.min(100, fromPct)).toFixed(2)}%`;
+            void fill.offsetWidth;
+            if (durationMs > 0) {
+              fill.style.transition = `width ${Math.round(durationMs)}ms linear`;
+              fill.style.width = '100%';
+            }
+          }
+        });
+      }
+
+      function freezeHighlightProgressBar(beatIdx, pct) {
+        const progRow = document.getElementById('hlProgressRow');
+        if (!progRow) return;
+        const seg = progRow.querySelectorAll('.hl-progress-seg')[beatIdx];
+        const fill = seg && seg.querySelector('.hl-progress-fill');
+        if (!fill) return;
+        fill.style.transition = 'none';
+        fill.style.width = `${Math.max(0, Math.min(100, pct)).toFixed(2)}%`;
+      }
+
+      function triggerHighlightQuipNow() {
+        const sticker = document.getElementById('hlQuipSticker');
+        if (sticker && !sticker.classList.contains('is-pop')) {
+          sticker.classList.add('is-pop');
+          sound.playQuipPop();
+        }
+        if (hlPlayback) hlPlayback.quipDone = true;
+      }
+
+      function scheduleHighlightAdvance() {
+        if (!hlPlayback || hlPlayback.paused) return;
+        clearHighlightTimers();
+        hlPlayback.beatStartedAt = Date.now();
+        const rem = Math.max(80, hlPlayback.beatRemainingMs);
+        const pct = Math.max(0, Math.min(100, (1 - rem / Math.max(1, hlPlayback.beatDurationMs)) * 100));
+        animateHighlightProgressBar(hlPlayback.beatIdx, pct, rem);
+
+        if (!hlPlayback.quipDone) {
+          const quipDelay = Math.max(0, 240 - (hlPlayback.beatDurationMs - rem));
+          const qId = setTimeout(() => {
+            triggerHighlightQuipNow();
+          }, quipDelay);
+          highlightTimers.push(qId);
+        }
+
+        const nextId = setTimeout(() => {
+          if (!hlPlayback || hlPlayback.paused) return;
+          const nextIdx = hlPlayback.beatIdx + 1;
+          if (nextIdx < hlPlayback.reel.beats.length) {
+            startHighlightBeat(nextIdx);
+          } else {
+            stopHighlightReel(true, hlPlayback.winnerKey);
+          }
+        }, rem);
+        highlightTimers.push(nextId);
+      }
+
+      function startHighlightBeat(beatIdx) {
+        if (!hlPlayback || !hlPlayback.reel || !hlPlayback.reel.beats[beatIdx]) return;
+        const reel = hlPlayback.reel;
+        const beat = reel.beats[beatIdx];
+        const durationMs = Math.max(2000, beat.durationMs || 2500);
+        hlPlayback.beatIdx = beatIdx;
+        hlPlayback.beatDurationMs = durationMs;
+        hlPlayback.beatRemainingMs = durationMs;
+        hlPlayback.quipDone = false;
+
+        renderHighlightBeat(reel, beatIdx);
+        if (!hlPlayback.paused) {
+          scheduleHighlightAdvance();
+        } else {
+          freezeHighlightProgressBar(beatIdx, 0);
+        }
+      }
+
+      function setHighlightPaused(nextPaused, fromRemote = false, remoteBeatIdx = null, remoteRemMs = null) {
+        if (!hlPlayback) return;
+        const overlay = document.getElementById('highlightOverlay');
+        if (!overlay || !overlay.classList.contains('open')) return;
+
+        if (fromRemote && typeof remoteBeatIdx === 'number' && remoteBeatIdx !== hlPlayback.beatIdx && hlPlayback.reel.beats[remoteBeatIdx]) {
+          hlPlayback.paused = Boolean(nextPaused);
+          startHighlightBeat(remoteBeatIdx);
+          if (typeof remoteRemMs === 'number' && remoteRemMs > 0) {
+            hlPlayback.beatRemainingMs = Math.min(hlPlayback.beatDurationMs, remoteRemMs);
+          }
+        }
+
+        if (nextPaused) {
+          if (!hlPlayback.paused) {
+            const elapsed = Date.now() - (hlPlayback.beatStartedAt || Date.now());
+            hlPlayback.beatRemainingMs = Math.max(120, hlPlayback.beatRemainingMs - elapsed);
+          } else if (typeof remoteRemMs === 'number' && remoteRemMs > 0) {
+            hlPlayback.beatRemainingMs = Math.min(hlPlayback.beatDurationMs, remoteRemMs);
+          }
+          hlPlayback.paused = true;
+          clearHighlightTimers();
+          const pct = Math.max(0, Math.min(100, (1 - hlPlayback.beatRemainingMs / Math.max(1, hlPlayback.beatDurationMs)) * 100));
+          freezeHighlightProgressBar(hlPlayback.beatIdx, pct);
+          updateHighlightPauseUI(true);
+        } else {
+          if (typeof remoteRemMs === 'number' && remoteRemMs > 0) {
+            hlPlayback.beatRemainingMs = Math.min(hlPlayback.beatDurationMs, remoteRemMs);
+          }
+          hlPlayback.paused = false;
+          updateHighlightPauseUI(false);
+          scheduleHighlightAdvance();
+        }
+
+        if (!fromRemote && isOnlineHost()) {
+          broadcastOnlineMsg({
+            type: 'HIGHLIGHT_PAUSE',
+            paused: hlPlayback.paused,
+            beatIdx: hlPlayback.beatIdx,
+            beatRemainingMs: hlPlayback.beatRemainingMs
+          });
+        }
+      }
+
+      function toggleHighlightPause() {
+        if (!hlPlayback) return;
+        setHighlightPaused(!hlPlayback.paused, false);
+      }
+
       function renderHighlightBeat(reel, beatIdx) {
         const overlay = document.getElementById('highlightOverlay');
         const stage = document.getElementById('hlStage');
-        const progRow = document.getElementById('hlProgressRow');
         if (!overlay || !stage || !reel || !reel.beats[beatIdx]) return;
 
         const beat = reel.beats[beatIdx];
         overlay.dataset.theme = beat.theme || 'ko';
-
-        // Update top story-like progress segments
-        if (progRow) {
-          const segs = progRow.querySelectorAll('.hl-progress-seg');
-          segs.forEach((seg, idx) => {
-            const fill = seg.querySelector('.hl-progress-fill');
-            seg.classList.toggle('is-done', idx < beatIdx);
-            if (!fill) return;
-            if (idx < beatIdx) {
-              fill.style.transition = 'none';
-              fill.style.width = '100%';
-            } else if (idx > beatIdx) {
-              fill.style.transition = 'none';
-              fill.style.width = '0%';
-            } else {
-              fill.style.transition = 'none';
-              fill.style.width = '0%';
-              void fill.offsetWidth;
-              fill.style.transition = `width ${beat.durationMs || 1800}ms linear`;
-              fill.style.width = '100%';
-            }
-          });
-        }
 
         const teamLabel = beat.team === 'blue' ? `🔵 ${reel.blueName}` : `🔴 ${reel.redName}`;
         const teamCls = beat.team === 'blue' ? 'is-blue' : 'is-red';
@@ -10889,7 +11065,7 @@
               <div>
                 <div class="hl-award-title">${escapeHtml(aw.title)}</div>
                 <div class="hl-award-team">${aw.team === 'blue' ? '🔵' : '🔴'} ${escapeHtml(aw.teamName)}</div>
-                <div class="hl-award-desc">${escapeHtml(aw.desc)}</div>
+                ${aw.desc ? `<div class="hl-award-desc">${escapeHtml(aw.desc)}</div>` : ''}
               </div>
             </div>
           `).join('');
@@ -10898,7 +11074,7 @@
               <div id="hlQuipSticker" class="hl-quip-sticker ${beat.quipClass || ''}">${escapeHtml(beat.quip || '')}</div>
               <div class="hl-meta-row">
                 <span class="hl-beat-pill">${escapeHtml(beat.beatPill)}</span>
-                <span class="hl-time-pill">⏱ 全場 ${formatHighlightTime(reel.totalMs)}</span>
+                <span class="hl-time-pill">⏱ ${formatHighlightTime(reel.totalMs)}</span>
               </div>
               <div class="hl-awards-grid">${awardCardsHtml}</div>
             </div>
@@ -10914,7 +11090,7 @@
               </div>
               <div class="hl-hero-text ${beat.heroGold ? 'is-gold' : ''}">${escapeHtml(beat.hero || '')}</div>
               ${beat.delta ? `<div class="hl-delta-chip ${beat.deltaClass || ''}">${escapeHtml(beat.delta)}</div>` : ''}
-              <div class="hl-sub-text">${escapeHtml(beat.sub || '')}</div>
+              ${beat.sub ? `<div class="hl-sub-text">${escapeHtml(beat.sub)}</div>` : ''}
             </div>
           `;
         }
@@ -10924,24 +11100,20 @@
         if (beat.cat === 'ko') {
           triggerScreenShake(true);
         }
-
-        const quipTimer = setTimeout(() => {
-          const sticker = document.getElementById('hlQuipSticker');
-          if (sticker) {
-            sticker.classList.add('is-pop');
-            sound.playQuipPop();
-          }
-        }, 240);
-        highlightTimers.push(quipTimer);
       }
 
       function stopHighlightReel(openVictoryAfter = false, winnerKeyOverride = null) {
         clearHighlightTimers();
+        const prevWinner = hlPlayback ? hlPlayback.winnerKey : null;
+        hlPlayback = null;
         const overlay = document.getElementById('highlightOverlay');
-        if (overlay) overlay.classList.remove('open');
+        if (overlay) {
+          overlay.classList.remove('open', 'is-paused');
+        }
+        updateHighlightPauseUI(false);
         const winnerKey = winnerKeyOverride !== null
           ? winnerKeyOverride
-          : (highlightSyncState ? highlightSyncState.winnerKey : (state.realtime && state.realtime.highlightReel ? state.realtime.highlightReel.winnerKey : null));
+          : (highlightSyncState ? highlightSyncState.winnerKey : (prevWinner || (state.realtime && state.realtime.highlightReel ? state.realtime.highlightReel.winnerKey : null)));
         if (!isOnlineClient()) {
           highlightSyncState = null;
         }
@@ -10970,21 +11142,20 @@
           progRow.style.gridTemplateColumns = `repeat(${reel.beats.length}, minmax(0, 1fr))`;
           progRow.innerHTML = reel.beats.map(() => `<div class="hl-progress-seg"><div class="hl-progress-fill"></div></div>`).join('');
         }
+        updateHighlightPauseUI(false);
         overlay.classList.add('open');
 
-        let offsetMs = 0;
-        reel.beats.forEach((beat, idx) => {
-          const tId = setTimeout(() => {
-            renderHighlightBeat(reel, idx);
-          }, offsetMs);
-          highlightTimers.push(tId);
-          offsetMs += (beat.durationMs || 1800);
-        });
-
-        const endTimer = setTimeout(() => {
-          stopHighlightReel(true, winnerKey);
-        }, offsetMs + 120);
-        highlightTimers.push(endTimer);
+        hlPlayback = {
+          reel,
+          winnerKey,
+          beatIdx: 0,
+          beatDurationMs: 2500,
+          beatRemainingMs: 2500,
+          beatStartedAt: Date.now(),
+          quipDone: false,
+          paused: false
+        };
+        startHighlightBeat(0);
       }
 
       let highlightPlaySeq = 0;
@@ -13619,6 +13790,11 @@
           return;
         }
 
+        if (msg.type === 'HIGHLIGHT_PAUSE') {
+          setHighlightPaused(Boolean(msg.paused), true, msg.beatIdx, msg.beatRemainingMs);
+          return;
+        }
+
         if (msg.type === 'CLASSIC_VAL' && state.mode === 'classic') {
           if (msg.round === state.turn.roundNumber && msg.team === state.turn.currentTeam) {
             if (msg.val) validationState = { ...msg.val };
@@ -16157,9 +16333,21 @@
         sound.ensureContext();
         replayRealtimeHighlightReel();
       });
-      document.getElementById('btnSkipHighlight').addEventListener('click', () => {
+      document.getElementById('btnSkipHighlight').addEventListener('click', (e) => {
+        e.stopPropagation();
         sound.ensureContext();
         stopHighlightReel(true);
+      });
+      document.getElementById('highlightOverlay').addEventListener('click', (e) => {
+        if (e.target.closest('#btnSkipHighlight')) return;
+        sound.ensureContext();
+        toggleHighlightPause();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && document.getElementById('highlightOverlay')?.classList.contains('open')) {
+          e.preventDefault();
+          toggleHighlightPause();
+        }
       });
       document.getElementById('btnVictoryHistory').addEventListener('click', () => {
         closeModal('victoryModal');
