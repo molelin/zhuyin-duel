@@ -6814,9 +6814,12 @@
     /* #6 Spectator Cheer Bar & Non-Intrusive Edge Cheer FX */
     .spectator-cheer-bar {
       position: fixed;
-      left: 50%;
-      bottom: max(12px, env(safe-area-inset-bottom, 12px));
-      transform: translateX(-50%);
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      bottom: max(12px, env(safe-area-inset-bottom));
+      width: fit-content;
+      margin-inline: auto;
+      box-sizing: border-box;
       z-index: 860;
       display: none;
       align-items: center;
@@ -6833,6 +6836,10 @@
       display: inline-flex;
       animation: midQrPopIn 0.2s ease-out both;
     }
+    .seat-claims { display:flex; gap:6px; justify-content:center; }
+    .seat-claims:empty { display:none; }
+    .seat-claims button { padding:8px 12px; min-height:44px; border-radius:16px; background:#1e293b; color:white; font-weight:800; }
+    #spectatorCheerBar .seat-claims { position:absolute; bottom:calc(100% + 6px); left:0; right:0; }
     .cheer-team-toggle {
       display: inline-flex;
       background: var(--bg-subtle);
@@ -6896,6 +6903,24 @@
       cursor: not-allowed;
     }
 
+    #spectatorCheerBar button { min-height: 44px; }
+    @media (max-width: 540px) {
+      #spectatorCheerBar.show {
+        display: grid;
+        grid-template-columns: minmax(0,1fr);
+        width: auto;
+        max-width: 360px;
+        border-radius: 22px;
+      }
+      .cheer-divider { display: none; }
+      .cheer-actions, .cheer-team-toggle { display: flex; min-width: 0; }
+      #spectatorCheerBar button {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: none;
+        padding-inline: 3px;
+      }
+    }
     .cheer-fx-layer {
       position: fixed;
       inset: 0;
@@ -6931,13 +6956,13 @@
       position: fixed;
       top: var(--y);
       left: var(--x);
-      width: 6px;
-      height: 6px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       background: var(--col, #f59e0b);
       box-shadow: 0 0 8px var(--col, #f59e0b);
-      opacity: 0;
-      animation: cheerMiniBurst 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      opacity: 1;
+      animation: cheerMiniBurst 1.25s ease-out forwards;
     }
     @keyframes cheerFloatEdge {
       0%   { opacity: 0; transform: translate(0, 14px) scale(0.84); }
@@ -6953,7 +6978,8 @@
     }
     @keyframes cheerMiniBurst {
       0%   { opacity: 0; transform: translate(0, 0) scale(0.4); }
-      18%  { opacity: 0.9; transform: translate(calc(var(--dx) * 0.45), calc(var(--dy) * 0.45)) scale(1.1); }
+      25%  { opacity: 1; transform: translate(calc(var(--dx) * 0.65), calc(var(--dy) * 0.65)) scale(1.15); }
+      65%  { opacity: 0.96; transform: translate(var(--dx), var(--dy)) scale(0.85); }
       100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 12px)) scale(0.35); }
     }
 
@@ -7198,6 +7224,7 @@
         <button id="btnFullscreen" class="tool-btn" type="button" title="切換全螢幕投影">
           ⛶ 全螢幕
         </button>
+        <button id="leaveMatch" class="tool-btn" type="button" style="display:none">離開房間</button>
         <button id="btnOpenSetup" class="tool-btn" type="button" title="開局設定或重新開始">
           ⚙️ 新對戰
         </button>
@@ -7816,6 +7843,7 @@
       </div>
 
       <div class="cta-row">
+        <div class="seat-claims" id="lobbyClaims"></div>
         <button id="btnCancelOnlineLobby" class="secondary-cta" type="button">離開房間</button>
         <button id="btnHostLaunchOnline" class="primary-cta" type="button">⚔️ 開始連線對戰！</button>
       </div>
@@ -7995,6 +8023,7 @@
 
   <!-- ================= SPECTATOR CHEER BAR (#6) ================= -->
   <div id="spectatorCheerBar" class="spectator-cheer-bar" role="region" aria-label="觀眾應援列">
+    <div class="seat-claims" id="matchClaims"></div>
     <div class="cheer-team-toggle" role="group" aria-label="選擇應援隊伍">
       <button id="btnCheerTeamRed" class="cheer-team-btn is-red is-active" type="button">🔴 紅隊</button>
       <button id="btnCheerTeamBlue" class="cheer-team-btn is-blue" type="button">🔵 藍隊</button>
@@ -10874,7 +10903,6 @@
           btn.addEventListener('click', () => {
             const cid = btn.getAttribute('data-demo-card');
             if (!cid) return;
-        if (msg.type === 'PING') { broadcastOnlineMsg({type:'PONG',targetClientId:cid}); return; }
             if (rgDemoCurrentCard === cid && theater && theater.classList.contains('show')) {
               playCardDemoAnimation(cid, true, prefix, modeOverride);
               return;
@@ -15078,27 +15106,28 @@
           return;
         }
 
-        // Mini corner firework tucked neatly in top-left (Red) or top-right (Blue) corner
-        const cx = safeTeam === 'red'
-          ? Math.round((isNarrow ? 34 : 58) + Math.random() * (isNarrow ? 26 : 44))
-          : Math.round(vw - (isNarrow ? 34 : 58) - Math.random() * (isNarrow ? 26 : 44));
-        const cy = Math.round((isNarrow ? 84 : 96) + Math.random() * 44);
+        // Keep both rings inside the visible viewport, including on short screens.
+        const radius = Math.min(isNarrow ? 64 : 90, vw * 0.19, vh * 0.18);
+        const inset = radius + 22;
+        const cx = safeTeam === 'red' ? inset : vw - inset;
+        const cy = Math.max(inset, vh * 0.26);
         const palette = safeTeam === 'blue'
           ? ['#3b82f6', '#38bdf8', '#fbbf24', '#818cf8']
           : ['#ef4444', '#f59e0b', '#fb7185', '#fde047'];
-        const sparkCount = 7;
+        const sparkCount = 14;
         for (let i = 0; i < sparkCount; i++) {
           const sp = document.createElement('div');
           sp.className = 'cheer-corner-spark';
           const angle = (Math.PI * 2 * i) / sparkCount + (Math.random() - 0.5) * 0.25;
-          const dist = (isNarrow ? 24 : 34) + Math.random() * 18;
+          const dist = radius * (i % 2 ? 0.58 : 1);
+          if (i % 2) sp.style.animationDelay = '150ms';
           sp.style.setProperty('--x', `${cx}px`);
           sp.style.setProperty('--y', `${cy}px`);
           sp.style.setProperty('--dx', `${Math.round(Math.cos(angle) * dist)}px`);
           sp.style.setProperty('--dy', `${Math.round(Math.sin(angle) * dist)}px`);
           sp.style.setProperty('--col', palette[i % palette.length]);
           layer.appendChild(sp);
-          setTimeout(() => sp.remove(), 1000);
+          setTimeout(() => sp.remove(), 1450);
         }
       }
 
@@ -16398,7 +16427,36 @@
         return peerJsLoadPromise;
       }
 
+      const clientSeen = new Map();
+      function publishSeats() {
+        updateOnlineLobbyUI();
+        renderHeader();
+        if (!onlineSession.pendingHostState) broadcastOnlineState();
+        else broadcastOnlineMsg({type:'SLOTS_UPDATE', spectatorCount:onlineSession.spectators.size,
+          slots:{red:!!onlineSession.slots.red,blue:!!onlineSession.slots.blue}});
+      }
+      function releaseSeat(cid) {
+        clientSeen.delete(cid);
+        onlineSession.hostCheerByClient.delete(cid);
+        onlineSession.spectators.delete(cid);
+        onlineSession.spectatorCount = onlineSession.spectators.size;
+        for (const team of ['red','blue']) {
+          if (onlineSession.slots[team] !== cid) continue;
+          onlineSession.slots[team] = null;
+          showToast((team === 'red' ? '紅隊' : '藍隊') + '主控已離線，可由觀眾接手或新裝置加入。');
+        }
+        publishSeats();
+      }
+      setInterval(() => {
+        if (!isOnlineHost()) return;
+        for (const [cid, seen] of clientSeen) {
+          if (Date.now() - seen >= 12000) releaseSeat(cid);
+        }
+      }, 1000);
+
       function teardownOnlineSession(notifyClientsClosed = false) {
+        clientSeen.clear();
+        document.querySelectorAll('.cheer-send-btn').forEach(btn => btn.disabled = false);
         if (notifyClientsClosed && onlineSession.active && onlineSession.role === 'host') {
           broadcastOnlineMsg({ type: 'ROOM_CLOSED' });
         }
@@ -17036,7 +17094,17 @@
         const cid = msg.type === 'JOIN' ? (msg.clientId || msg._fromClient || senderId) :
           (onlineSession.peerToClient.get(senderId) || (senderId === msg._fromClient ? senderId : null));
         if (!cid) return;
+        if (msg.type === 'LEAVE') {
+          if (clientSeen.has(cid)) releaseSeat(cid);
+          return;
+        }
+        if (msg.type !== 'JOIN' && !clientSeen.has(cid)) {
+          if (msg.type === 'PING') broadcastOnlineMsg({type:'REJOIN',targetClientId:cid});
+          return;
+        }
+        clientSeen.set(cid,Date.now());
         if (msg.type === 'PING') { broadcastOnlineMsg({type:'PONG',targetClientId:cid}); return; }
+
 
         if (msg.type === 'JOIN') {
           const refState = onlineSession.pendingHostState || state;
@@ -17044,7 +17112,12 @@
             onlineSession.peerToClient.set(senderId, cid);
           }
 
-          // An occupied seat stays reserved for its original controller across reconnects.
+          // A spectator may only claim a vacant seat, even if two requests race.
+          if (msg.claim && (!onlineSession.spectators.has(cid) || onlineSession.slots[msg.team])) {
+            broadcastOnlineMsg({type:'TOAST',targetClientId:cid,text:'這個位置已有人接手。'});
+            publishSeats();
+            return;
+          }
           const requested = msg.team === 'blue' ? 'blue' : 'red';
           const assigned = onlineSession.slots[requested] === 'host' ? oppositeTeam(requested) : requested;
           const occupant = onlineSession.slots[assigned];
@@ -17087,9 +17160,7 @@
               blueName: refState.teams.blue.name,
               started: hasStarted
             });
-            if (hasStarted) {
-              broadcastOnlineState();
-            }
+            publishSeats();
             return;
           }
 
@@ -17126,9 +17197,7 @@
             started: hasStarted
           };
           broadcastOnlineMsg(ack);
-          if (hasStarted) {
-            broadcastOnlineState();
-          }
+          publishSeats();
           return;
         }
 
@@ -17286,12 +17355,13 @@
               if (!stillActive) {
                 // Silent cleanup for spectators (never alarms players mid-game)
                 const wasSpectator = onlineSession.spectators.delete(lostCid);
+                if (wasSpectator) clientSeen.delete(lostCid);
                 onlineSession.spectatorCount = onlineSession.spectators.size;
                 const refState = onlineSession.pendingHostState || state;
                 ['red', 'blue'].forEach(tk => {
                   if (onlineSession.slots[tk] === lostCid) {
-                    // Keep the controller reservation until this room closes.
-                    showToast(`⚠️ 【${refState.teams[tk].name}】已斷線（可用原房號隨時重連）`);
+                    // Allow a brief reconnect before making the seat available.
+                    showToast(`⚠️ 【${refState.teams[tk].name}】已斷線，暫時保留主控，逾時開放接手`);
                   }
                 });
                 updateOnlineLobbyUI();
@@ -17645,6 +17715,10 @@
         if (!isOnlineClient() || !msg || !msg.type) return;
         if (isDuplicateOnlineMsg(msg)) return;
 
+        if (msg.type === 'REJOIN') {
+          sendOnlineMsg({type:'JOIN',team:onlineSession.clientTeam,clientId:onlineSession.clientId});
+          return;
+        }
         if (msg.type === 'JOIN_ACK') {
           onlineSession.connectedToHost = true;
           onlineSession.reconnecting = false;
@@ -18984,6 +19058,25 @@
         syncDangerVignette();
       }
 
+      function renderClaimButtons() {
+        const eligible = isOnlineClient() && onlineSession.connectedToHost && onlineSession.clientTeam === 'spectator';
+        const available = eligible ? ['red','blue'].filter(t => !onlineSession.slots[t]) : [];
+        for (const id of ['matchClaims','lobbyClaims']) {
+          const box = document.getElementById(id);
+          if (box.dataset.seats === available.join(',')) continue;
+          box.dataset.seats = available.join(',');
+          box.replaceChildren();
+          for (const team of available) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.seat = team;
+            btn.textContent = team === 'red' ? '🔴 接手紅隊' : '🔵 接手藍隊';
+            btn.onclick = () => sendOnlineMsg({type:'JOIN',team,claim:true,clientId:onlineSession.clientId});
+            box.append(btn);
+          }
+        }
+      }
+
       function renderSpectatorCheerBar() {
         const bar = document.getElementById('spectatorCheerBar');
         if (!bar) return;
@@ -19010,6 +19103,8 @@
       }
 
       function renderHeader() {
+        renderClaimButtons();
+        document.getElementById('leaveMatch').style.display = isOnlineClient() ? 'inline-flex' : 'none';
         const isRt = state.mode === 'realtime';
         const deckTotal = getActiveDeckRecipe().length;
         const deckRemain = Array.isArray(state.cardDeck) ? state.cardDeck.length : deckTotal;
@@ -19865,9 +19960,20 @@
       // Online Lobby controls
       document.getElementById('btnHostLaunchOnline').addEventListener('click', hostLaunchOnlineMatch);
       const leaveOnlineLobby = () => {
+        if (isOnlineClient()) {
+          sendOnlineMsg({type:'LEAVE'});
+          try { sessionStorage.removeItem(LAST_ONLINE_SESSION_KEY); } catch (_) {}
+          stopTimer();
+          stopRealtimeLoop();
+          clearOpeningCountdown();
+          closeAllActionModals();
+        }
         teardownOnlineSession(true);
         openModal('setupModal');
         renderAll();
+      };
+      document.getElementById('leaveMatch').onclick = () => {
+        if (isOnlineClient() && confirm('離開房間？其他人可立即接手，你也可以用原房號再加入。')) leaveOnlineLobby();
       };
       document.getElementById('btnCloseOnlineLobby').addEventListener('click', leaveOnlineLobby);
       document.getElementById('btnCancelOnlineLobby').addEventListener('click', leaveOnlineLobby);
