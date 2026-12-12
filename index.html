@@ -7081,6 +7081,7 @@
       position:fixed !important; z-index:66; pointer-events:auto;
       display:flex !important; flex-flow:row nowrap !important; gap:7px;
       margin:0 !important; padding:0 !important; max-width:none !important;
+      box-sizing:border-box; transform:none !important; animation:none !important;
     }
     body.kb-typing-active .mobile-answer-row > input {
       flex:1 1 0 !important; min-width:0 !important; width:0 !important;
@@ -20793,6 +20794,7 @@
       let mobileTypingInputEl = null;
       let mobileBlurTimer = null;
       let mobileBarRaf = null;
+      let mobileBarSettleUntil = 0;
       let lastMobileBuzzSecond = null;
 
       function isTouchDeviceOrTablet() {
@@ -20864,6 +20866,9 @@
         clearTimeout(keyboardCloseTimer);
         keyboardWidth = 0;
         mobileFeedback.disconnect();
+        if (mobileBarRaf) cancelAnimationFrame(mobileBarRaf);
+        mobileBarRaf = null;
+        mobileBarSettleUntil = 0;
         mobileRow.classList.remove('mobile-answer-row');
         for (const key of ['left','top','width','height']) mobileRow.style.removeProperty(key);
         delete mobileRow.dataset.feedback;
@@ -20890,6 +20895,30 @@
           right:'auto',width:w+'px',height:h+'px'});
         const slot = document.getElementById('mzySlot').getBoundingClientRect();
         Object.assign(mobileRow.style,{left:slot.left+'px',top:slot.top+'px',width:slot.width+'px',height:slot.height+'px'});
+        // iOS may shift the fixed-position coordinate origin while bringing an
+        // input into view. Align measured rectangles instead of assuming that
+        // a client rect can always be used directly as a fixed top/left value.
+        const actual = mobileRow.getBoundingClientRect();
+        const dx = slot.left - actual.left;
+        const dy = slot.top - actual.top;
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+          mobileRow.style.left = (slot.left + dx) + 'px';
+          mobileRow.style.top = (slot.top + dy) + 'px';
+        }
+      }
+
+      function scheduleMobileBarPosition() {
+        mobileBarSettleUntil = performance.now() + 650;
+        if (mobileBarRaf) return;
+        const settle = () => {
+          mobileBarRaf = null;
+          if (!mobileRow) return;
+          positionMobileZhuyinBar();
+          if (performance.now() < mobileBarSettleUntil) {
+            mobileBarRaf = requestAnimationFrame(settle);
+          }
+        };
+        mobileBarRaf = requestAnimationFrame(settle);
       }
 
       function dockMobileRow() {
@@ -21039,7 +21068,7 @@
           if (!shouldUseFloatingZhuyinBar()) return;
           mobileTypingInputEl = el;
           renderMobileZhuyinBar();
-          requestAnimationFrame(positionMobileZhuyinBar);
+          scheduleMobileBarPosition();
         });
         el.addEventListener('blur', () => {
           if (mobileBlurTimer) clearTimeout(mobileBlurTimer);
@@ -21068,17 +21097,12 @@
 
       if (window.visualViewport) {
         const onVvChange = () => {
-          if (mobileBarRaf) cancelAnimationFrame(mobileBarRaf);
-          mobileBarRaf = requestAnimationFrame(() => {
-            const active = document.activeElement;
-            if (!mobileTypingInputEl && active && FLOATING_ZHUYIN_INPUT_IDS.includes(active.id) && shouldUseFloatingZhuyinBar()) {
-              mobileTypingInputEl = active;
-              renderMobileZhuyinBar();
-
-              return;
-            }
-            positionMobileZhuyinBar();
-          });
+          const active = document.activeElement;
+          if (!mobileTypingInputEl && active && FLOATING_ZHUYIN_INPUT_IDS.includes(active.id) && shouldUseFloatingZhuyinBar()) {
+            mobileTypingInputEl = active;
+            renderMobileZhuyinBar();
+          }
+          scheduleMobileBarPosition();
         };
         window.visualViewport.addEventListener('resize', onVvChange);
         window.visualViewport.addEventListener('resize', trackKeyboardVisibility);
@@ -21093,10 +21117,11 @@
         }
       });
 
+      window.addEventListener('scroll', scheduleMobileBarPosition, { passive: true });
       window.addEventListener('orientationchange', () => {
         clearTimeout(keyboardCloseTimer);
         keyboardWidth = 0;
-        requestAnimationFrame(positionMobileZhuyinBar);
+        scheduleMobileBarPosition();
       });
       document.addEventListener('mousedown', e => {
         if (mobileRow && e.target.closest('.mobile-answer-row button')) e.preventDefault();
