@@ -12656,6 +12656,7 @@
               bibleRes ? Promise.resolve(bibleRes) : lookupBibleWord(norm)
             ]);
             if (
+              state !== judgingState ||
               seq !== validationSeq ||
               state.phase !== 'playing' ||
               state.mode !== 'classic' ||
@@ -12663,7 +12664,6 @@
               state.turn.roundNumber !== targetRound ||
               state.turn.currentTeam !== targetTeam
             ) {
-              classicAutoJudgeInFlight = false;
               return;
             }
             dictRes = fetchedDict;
@@ -12676,6 +12676,7 @@
               const uniqueChars = Array.from(new Set(chars));
               const results = await Promise.all(uniqueChars.map(async c => [c, await lookupMoedictChar(c)]));
               if (
+                state !== judgingState ||
                 seq !== validationSeq ||
                 state.phase !== 'playing' ||
                 state.mode !== 'classic' ||
@@ -12683,7 +12684,6 @@
                 state.turn.roundNumber !== targetRound ||
                 state.turn.currentTeam !== targetTeam
               ) {
-                classicAutoJudgeInFlight = false;
                 return;
               }
               results.forEach(([c, prons]) => {
@@ -12722,11 +12722,12 @@
           handlePass(category);
         } catch (err) {
           console.error('Classic auto-judge error:', err);
-          emitReject([{text:'審查暫時失敗，請再送出一次。'}]);
+          if (state === judgingState && seq === validationSeq) emitReject([{text:'審查暫時失敗，請再送出一次。'}]);
         } finally {
+          if (state !== judgingState || seq !== validationSeq) return;
           classicAutoJudgeInFlight = false;
           renderValidationUI();
-          if (state === judgingState && state.phase === 'playing' && state.turn.roundNumber === targetRound && resumeClock && !state.turn.timerRunning) startTimer();
+          if (state === judgingState && state.phase === 'playing' && state.turn.roundNumber === targetRound && resumeClock && !state.turn.timerRunning && !pendingDrawContext && !pendingCardFlow && !document.querySelector('.modal-overlay.open, .countdown-overlay.open')) startTimer();
           if (isOnlineHost()) broadcastOnlineState();
         }
       }
