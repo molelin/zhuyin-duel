@@ -3690,6 +3690,20 @@
       box-shadow: 0 4px 14px rgba(234, 88, 12, 0.52), 0 0 0 2px rgba(254, 240, 138, 0.9);
     }
 
+    .combo-spark {
+      position:fixed; z-index:72; pointer-events:none; width:0; height:0;
+    }
+    .combo-spark i {
+      position:absolute; inset:-5px auto auto -5px; width:10px; height:10px;
+      clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);
+      animation:comboSparkFly .62s ease-out both;
+    }
+    @keyframes comboSparkFly {
+      from { opacity:0; transform:scale(.2); }
+      24% { opacity:1; }
+      to { opacity:0; transform:translate(var(--dx),var(--dy)) rotate(135deg) scale(1.45); }
+    }
+
     @keyframes rtComboPop {
       0% { transform: scale(0.55); opacity: 0; }
       65% { transform: scale(1.16); opacity: 1; }
@@ -5417,9 +5431,7 @@
       display: flex;
     }
 
-    body.kb-typing-active .arena {
-      padding-bottom: 62vh !important;
-    }
+
 
     @media (min-width: 769px) {
       .mobile-zy-bar {
@@ -5454,9 +5466,7 @@
         font-size: 1.2rem;
         border-radius: 8px;
       }
-      body.kb-typing-active .arena {
-        padding-bottom: 52vh !important;
-      }
+  
     }
 
     .mzy-top-row {
@@ -7063,6 +7073,95 @@
       }
     }
   
+  
+    /* The native field stays mounted during IME composition and rotation. */
+    html:has(body.kb-typing-active), body.kb-typing-active { overflow:hidden; overscroll-behavior:none; }
+    body.kb-typing-active .app-shell { pointer-events:none; }
+    body.kb-typing-active .mobile-answer-row {
+      position:fixed !important; z-index:66; pointer-events:auto;
+      display:flex !important; flex-flow:row nowrap !important; gap:7px;
+      margin:0 !important; padding:0 !important; max-width:none !important;
+    }
+    body.kb-typing-active .mobile-answer-row > input {
+      flex:1 1 0 !important; min-width:0 !important; width:0 !important;
+      font-size:18px !important; padding:0 10px; height:100% !important;
+    }
+    body.kb-typing-active .mobile-answer-row > button {
+      width:auto !important; flex:none !important; font-size:14px; white-space:nowrap;
+      padding:0 10px; height:100% !important; min-height:0;
+    }
+    #mobileZhuyinBar.show {
+      --tile:clamp(28px,8vw,40px); --gap:5px;
+      display:grid; grid-template-columns:minmax(0,1fr);
+      grid-template-rows:auto minmax(0,1fr) auto auto; gap:10px;
+      padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+      box-sizing:border-box; overflow:hidden; border:0;
+    }
+    #mobileZhuyinBar .mzy-top-left { flex-wrap:nowrap; gap:4px; }
+    #mobileZhuyinBar .mzy-team-pill { overflow:hidden; text-overflow:ellipsis; }
+    #mobileZhuyinBar .mzy-stat-pill { flex:none; font-variant-numeric:tabular-nums; }
+    #mobileZhuyinBar .mzy-close-btn { flex:none; min-height:34px; }
+    #mobileZhuyinBar .mzy-rows {
+      min-height:0; overflow:auto; overscroll-behavior:contain;
+      gap:12px; padding:7px; scrollbar-width:thin;
+    }
+    #mobileZhuyinBar .mzy-row { gap:var(--gap); }
+    #mobileZhuyinBar .mzy-tiles { gap:var(--gap); }
+    #mobileZhuyinBar .mzy-tile, #mobileZhuyinBar .mzy-row-label {
+      height:var(--tile); min-width:var(--tile); width:var(--tile);
+      padding:0; margin:0; font-size:calc(var(--tile)*.61);
+    }
+    #mobileZhuyinBar .mzy-row-label { font-size:calc(var(--tile)*.45); }
+    #mobileZhuyinBar .mzy-row-label.lbl-f { margin:0 !important; }
+    #mzySlot { height:48px; }
+    #mzyNotice { font-size:14px; line-height:1.45; min-height:21px; max-height:3em; overflow:auto; color:#374151; }
+    #mzyDebuffPill { align-self:flex-start; }
+    #mobileZhuyinBar.split {
+      grid-template-columns:minmax(0,3fr) minmax(252px,2fr);
+      grid-template-rows:auto auto minmax(0,1fr); gap:8px 12px;
+    }
+    #mobileZhuyinBar.split .mzy-rows { grid-area:1/1/-1/2; }
+    #mobileZhuyinBar.split .mzy-top-row, #mobileZhuyinBar.split #mzySlot, #mobileZhuyinBar.split #mzyNotice { grid-column:2; }
+    #mobileZhuyinBar.tight { --tile:24px; --gap:3px; gap:5px 9px; padding-block:max(5px,env(safe-area-inset-top)) 5px; }
+    #mobileZhuyinBar.tight .mzy-rows { gap:5px; padding:4px; }
+    #mobileZhuyinBar.tight #mzySlot { height:39px; }
+    #mobileZhuyinBar.tight #mzyNotice { font-size:12px; min-height:0; max-height:2.9em; }
+    #mobileZhuyinBar.tight .mzy-close-btn { min-height:28px; }
+    #mobileZhuyinBar.tight .mzy-top-row > * *, #mobileZhuyinBar.tight .mzy-close-btn { padding:3px 5px; font-size:12px; }
+    #mobileZhuyinBar.tiny { --tile:20px; --gap:2px; }
+    #mobileZhuyinBar.tiny .mzy-rows { gap:3px; }
+    #mobileZhuyinBar.tiny #mzySlot { height:34px; }
+    @media (pointer:coarse), (max-width:1080px) {
+      #wordInput,#rtBuzzerInput,#rtInputRed,#rtInputBlue { font-size: max(16px,1rem); }
+    }
+    body.kb-typing-active :is(.tools-drawer,.history-drawer):not(.open) { visibility:hidden; }
+    #mobileZhuyinBar .mzy-rows { justify-content:safe center; }
+    #mobileZhuyinBar:not(.tight) { --tile:clamp(32px,9vw,48px); --gap:7px; }
+    #mobileZhuyinBar:not(.tight) .mzy-rows { gap:var(--gap); }
+    #mobileZhuyinBar:not(.tight) .mzy-row { padding:9px 6px; border:1px solid #e7e5e4; background:#ffffffba; border-radius:14px; }
+    #mobileZhuyinBar:not(.tight) .mzy-row-label { background:transparent; font-weight:800; }
+    #mobileZhuyinBar:not(.tight) .mzy-tile { border-radius:9px; }
+    #mobileZhuyinBar:not(.tight) .mzy-top-row { border-bottom:1px solid #dedad0; padding-bottom:9px; }
+    #mobileZhuyinBar:not(.tight) .mzy-stat-pill { font-size:14px; }
+    #mobileZhuyinBar.split:not(.tight) { grid-template-rows:auto auto auto; align-content:center; }
+    #mobileZhuyinBar.split:not(.tight) .mzy-rows { max-height:var(--row-limit); }
+    #mobileZhuyinBar.split:not(.tight) #mzyNotice { align-self:start; }
+    #mobileZhuyinBar.tight #mzyNotice { overflow:auto; }
+    #mobileZhuyinBar.tight .mzy-tile { border-radius:5px; }
+    #mobileZhuyinBar .mzy-row { flex:none; }
+    #mobileZhuyinBar .mzy-row-label.lbl-i { color:var(--red-main); }
+    #mobileZhuyinBar.is-blue .mzy-row-label.lbl-i { color:var(--blue-main); }
+    #mobileZhuyinBar .mzy-top-left { flex:1; }
+    #mobileZhuyinBar .mzy-team-pill { min-width:0; }
+    #mobileZhuyinBar.split.tight:not(.tiny) { --tile:clamp(24px,3.7vw,32px); }
+    #mobileZhuyinBar.tight.split .mzy-rows { justify-content:safe center; }
+    #mobileZhuyinBar .mzy-rows > * { flex-shrink:0; }
+    #mobileZhuyinBar.split.tight { align-content:center; grid-template-rows:auto auto auto; }
+    #mobileZhuyinBar.split.tight .mzy-rows { max-height:calc(var(--row-limit) + 46px); }
+    #mobileZhuyinBar.split.tight #mzyNotice { max-height:min(2.9em, max(16px, calc(var(--row-limit) - 28px))); }
+    #mobileZhuyinBar.tight .mzy-team-pill { max-width:28vw; }
+    #mobileZhuyinBar:not(.tight) .mzy-rows { align-content:center; }
+    #mobileZhuyinBar #mzyNotice { overflow-wrap:anywhere; }
   </style>
   <meta property="og:title" content="拼字對決｜注音雙隊對戰系統">
   <meta property="og:description" content="實體團康遊戲《拼字對決》網頁版，支援經典回合制與即時血量對戰、多機連線、純台灣教育部辭典與和合本聖經自動檢核、功能卡實戰特效與 5–10 秒精采回顧。">
@@ -7296,9 +7395,10 @@
         <!-- Collapsible Host Manual Override Controls (Streamlined 3-button backup) -->
         <details id="hostManualDetails" class="host-manual-details">
           <summary class="host-manual-summary">
-            <span>🎙️ 主持人手動介入（備用）</span>
+            <span>🎙️ 特殊詞人工審查（主持人開啟）</span>
             <span class="host-manual-hint">強制通過／手動判分</span>
           </summary>
+          <div id="manualOverrideSlot"></div>
           <div id="judgeNormalGroup" class="judge-stack">
             <button id="btnPassNormal" class="judge-btn normal-pass" type="button">
               <span>✅ 強制一般通過</span>
@@ -7858,11 +7958,12 @@
       <div class="mzy-top-left">
         <span id="mzyTeamPill" class="mzy-team-pill">🔴 紅隊注音</span>
         <span id="mzyStatPill" class="mzy-stat-pill">⏱ 30s</span>
-        <span id="mzyDebuffPill" class="mzy-debuff-pill" style="display:none;"></span>
       </div>
       <button id="btnCloseMobileKb" class="mzy-close-btn" type="button">✕ 收鍵盤</button>
     </div>
-    <div id="mzyRows" class="mzy-rows"></div>
+    <div id="mzyRows" class="mzy-rows"><span id="mzyDebuffPill" class="mzy-debuff-pill"></span></div>
+    <div id="mzySlot" aria-hidden="true"></div>
+    <div id="mzyNotice" role="status"></div>
   </div>
 
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
@@ -8523,11 +8624,16 @@
             this.playBell(987.77 * Math.min(1.5, pitchMult), 0.055, 0.12 + Math.min(0.08, comboSteps * 0.015), 0.24, 0.24);
           }
 
-          // Extra sparkling combo riser chime from 2-hit combo onward
-          if (comboSteps >= 1) {
-            const base = 783.99 * Math.pow(2, Math.min(9, comboSteps - 1) / 12);
-            this.playBell(base, 0.11, 0.14, 0.28, 0.32);
-            this.playBell(base * 1.25, 0.16, 0.16, 0.34, 0.36);
+          // A short C-major run grows in length without increasing peak gain.
+          if (comboSteps > 0) {
+            const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+            const length = Math.min(comboSteps + 1, notes.length);
+            const gap = length >= 4 ? 0.048 : 0.064;
+            for (let i = 0; i < length; i++) {
+              const end = i === length - 1;
+              this.playBell(notes[i], 0.10 + i * gap, end ? 0.14 : 0.09, end ? 0.32 : 0.14, 0.24);
+            }
+            if (comboSteps >= 3) this.playMarimba(392, 0.1, 0.11, 0.20, 0.12);
           }
         }
 
@@ -9128,7 +9234,7 @@
         hostProxyOverride: false,// Host emergency proxy toggle: unlocks both teams' cards & inputs
         clientTeam: null,        // 'red' | 'blue' | 'spectator' | null
         roomCode: '',
-        clientId: `cli_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        clientId: (() => { try { const key='zhuyin_controller_id'; let id=sessionStorage.getItem(key); if(!id){id=crypto.randomUUID();sessionStorage.setItem(key,id)} return id; } catch (_) {return `cli_${Date.now()}_${Math.random()}`;} })(),
         peer: null,
         peerReady: false,
         conns: new Map(),        // peerId -> DataConnection (host side)
@@ -9210,12 +9316,12 @@
         };
       }
 
-      function createTeamObj(name) {
+      function createTeamObj(name, initialHp = 10) {
         return {
           name,
           score: 0,
-          hp: 10,
-          maxHp: 10,
+          hp: initialHp,
+          maxHp: initialHp,
           zhuyin: { initials: [], medials: [], finals: [] },
           cards: [],          // [{ uid, type }]
           mustBeFourChars: false,
@@ -10349,7 +10455,8 @@
         const slide3Points = isRt
           ? [
               { icon: '🚫', text: '<strong>不能重複、不能疊字</strong>，也不能用到手牌沒有或被 ❄️ 冰住的注音。' },
-              { icon: '⏳', text: `<strong>打錯詞${isOnline ? '' : '、放棄或搶答超時'}會被罰停 5 秒！</strong>不會扣血，但 5 秒內不能攻擊，小心對手偷襲！` },
+              { icon: '⏳', text: `<strong>打錯詞${isOnline ? '' : '、放棄或搶答超時'}會被罰停 5 秒！</strong>不扣血，但會中斷自己的連擊。` },
+              { icon: '🔥', text: '<strong>連續命中 2 次</strong>就會出現連擊特效。對手命中會中斷連擊，等待或用卡不會。連擊不增加傷害。' },
               { icon: '📦', text: supplySec > 0
                 ? `<strong>卡關小幫手</strong>：如果 <strong>${supplySec} 秒</strong>內兩邊都沒打中，系統會各送 <strong>1 個新注音</strong>幫大家加油！`
                 : '<strong>本場沒有卡關補給</strong>：要靠打中詞語或功能卡來拿新注音喔！' }
@@ -10766,6 +10873,7 @@
           btn.addEventListener('click', () => {
             const cid = btn.getAttribute('data-demo-card');
             if (!cid) return;
+        if (msg.type === 'PING') { broadcastOnlineMsg({type:'PONG',targetClientId:cid}); return; }
             if (rgDemoCurrentCard === cid && theater && theater.classList.contains('show')) {
               playCardDemoAnimation(cid, true, prefix, modeOverride);
               return;
@@ -12266,6 +12374,7 @@
       }
 
       function scheduleWordValidation(immediate = false) {
+        if (classicAutoJudgeInFlight) return;
         if (validationDebounce) {
           clearTimeout(validationDebounce);
           validationDebounce = null;
@@ -12476,6 +12585,11 @@
         }
         const seq = ++validationSeq;
         classicAutoJudgeInFlight = true;
+        const judgingState = state;
+        const resumeClock = state.turn.timerRunning;
+        stopTimer();
+        renderValidationUI();
+        if (isOnlineHost()) broadcastOnlineState();
 
         const emitReject = (errorsList) => {
           const summary = errorsList.slice(0, 2).map(e => e.text).join('；');
@@ -12542,6 +12656,7 @@
               bibleRes ? Promise.resolve(bibleRes) : lookupBibleWord(norm)
             ]);
             if (
+              state !== judgingState ||
               seq !== validationSeq ||
               state.phase !== 'playing' ||
               state.mode !== 'classic' ||
@@ -12549,7 +12664,6 @@
               state.turn.roundNumber !== targetRound ||
               state.turn.currentTeam !== targetTeam
             ) {
-              classicAutoJudgeInFlight = false;
               return;
             }
             dictRes = fetchedDict;
@@ -12562,6 +12676,7 @@
               const uniqueChars = Array.from(new Set(chars));
               const results = await Promise.all(uniqueChars.map(async c => [c, await lookupMoedictChar(c)]));
               if (
+                state !== judgingState ||
                 seq !== validationSeq ||
                 state.phase !== 'playing' ||
                 state.mode !== 'classic' ||
@@ -12569,7 +12684,6 @@
                 state.turn.roundNumber !== targetRound ||
                 state.turn.currentTeam !== targetTeam
               ) {
-                classicAutoJudgeInFlight = false;
                 return;
               }
               results.forEach(([c, prons]) => {
@@ -12604,11 +12718,17 @@
           } else if (validationState.bibleStatus === 'found') {
             category = 'bible';
           }
+          if (inp) inp.value = norm;
           handlePass(category);
         } catch (err) {
           console.error('Classic auto-judge error:', err);
+          if (state === judgingState && seq === validationSeq) emitReject([{text:'審查暫時失敗，請再送出一次。'}]);
+        } finally {
+          if (state !== judgingState || seq !== validationSeq) return;
           classicAutoJudgeInFlight = false;
           renderValidationUI();
+          if (state === judgingState && state.phase === 'playing' && state.turn.roundNumber === targetRound && resumeClock && !state.turn.timerRunning && !pendingDrawContext && !pendingCardFlow && !document.querySelector('.modal-overlay.open, .countdown-overlay.open')) startTimer();
+          if (isOnlineHost()) broadcastOnlineState();
         }
       }
 
@@ -12717,6 +12837,15 @@
         else if (code === 'dict_offline') stampLabel = '📡 辭典離線！';
 
         return { stampLabel, errorCode: code, failSyms };
+      }
+
+      // Only the attacking team's own miss breaks its run.
+      function breakOwnCombo(teamKey) {
+        const rt = state.realtime;
+        if (rt.comboTeam !== teamKey) return;
+        rt.comboTeam = null;
+        rt.comboCount = 0;
+        renderRealtimeHud();
       }
 
       function recordRealtimeEvent(evt) {
@@ -12990,7 +13119,12 @@
         let curStreakTeam = null;
         let curStreakHits = [];
         const maxStreakByTeam = { red: 0, blue: 0 };
-        attacks.forEach(ev => {
+        events.forEach(ev => {
+          if (ev.kind === 'fail' && ev.team === curStreakTeam) {
+            curStreakTeam = null;
+            curStreakHits = [];
+          }
+          if (ev.kind !== 'attack') return;
           if (ev.team === curStreakTeam) {
             curStreakHits.push(ev);
           } else {
@@ -13000,11 +13134,12 @@
           if (curStreakHits.length > maxStreakByTeam[ev.team]) {
             maxStreakByTeam[ev.team] = curStreakHits.length;
           }
-          if (ev !== climaxEvent && curStreakHits.length >= 2 && curStreakHits.length >= bestStreak.len) {
+          if (curStreakHits.length >= 2 && curStreakHits.length >= bestStreak.len) {
             bestStreak = {
               len: curStreakHits.length,
               team: ev.team,
-              hits: curStreakHits.slice(-3)
+              // Reserve the final blow for its own clip, but include it in the total.
+              hits: ev === climaxEvent ? curStreakHits.slice(-4, -1) : curStreakHits.slice(-3)
             };
           }
         });
@@ -13013,6 +13148,7 @@
             const p = resolveEventHpPair(h, maxHp);
             return {
               word: h.word || '',
+              combo: h.comboCount || 1,
               damage: h.damage || 1,
               category: h.category || 'normal',
               tMs: h.tMs || 0,
@@ -13112,7 +13248,7 @@
             hpBefore: pair.hpBefore,
             hpAfter: pair.hpAfter,
             theme: climaxEvent.category === 'bible' ? 'bible' : 'ko',
-            beatPill: climaxEvent.isKo ? '💥 壓軸 K.O.' : '🔥 致勝一擊',
+            beatPill: (climaxEvent.isKo ? '💥 壓軸 K.O.' : '🔥 致勝一擊') + (climaxEvent.comboCount >= 2 ? ` · ${climaxEvent.comboCount} 連擊` : ''),
             team: wTeam,
             target: climaxEvent.target || oppositeTeam(wTeam),
             word: climaxEvent.word || '',
@@ -14150,18 +14286,18 @@
                   void card.offsetWidth;
                   card.classList.add('is-impact-shake');
                 }
-                if (defTxt) defTxt.innerHTML = `<span style="color:#fca5a5;">-${h.damage} 血 (${idx + 1}連擊!)</span>`;
+                if (defTxt) defTxt.innerHTML = `<span style="color:#fca5a5;">-${h.damage} 血 (${(h.combo || idx + 1)}連擊!)</span>`;
                 if (cap) {
                   cap.classList.add('is-hit-flash');
-                  cap.textContent = `⚡ ${idx + 1} 連擊！【${tName(actor)}】「${h.word}」再扣 ${h.damage} 血！`;
+                  cap.textContent = `⚡ ${(h.combo || idx + 1)} 連擊！【${tName(actor)}】「${h.word}」再扣 ${h.damage} 血！`;
                 }
                 if (log) {
                   const chip = document.createElement('span');
                   chip.className = 'hl-streak-chip';
-                  chip.textContent = `${idx + 1}.「${h.word}」-${h.damage}`;
+                  chip.textContent = `${(h.combo || idx + 1)}.「${h.word}」-${h.damage}`;
                   log.appendChild(chip);
                 }
-                sound.playHit(h.damage >= 3, idx + 1);
+                sound.playHit(h.damage >= 3, (h.combo || idx + 1));
                 setHighlightHudHp(reel, h.hpAfter.red, h.hpAfter.blue, {
                   hurtTeam: target,
                   floatText: h.damage >= 3 ? `-${h.damage} 🔥` : `-${h.damage}`,
@@ -14347,6 +14483,7 @@
       }
 
       function advanceTurn(clearInput = true, keepNewHighlight = false) {
+        if (mobileTypingInputEl) mobileTypingInputEl.blur();
         stopTimer();
         clearAutoTimeout();
         const finishedTeam = state.turn.currentTeam;
@@ -14649,7 +14786,35 @@
         }
       }
 
-      function spawnHpFloat(teamKey, text, type = 'hit', fromRemote = false) {
+      function showComboSpark(teamKey, count) {
+        if (count < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const mobile = document.getElementById('mobileZhuyinBar').classList.contains('show');
+        const target = document.getElementById(mobile ? 'mzyStatPill' : teamKey === 'red' ? 'rtHpSideRed' : 'rtHpSideBlue');
+        if (!target) return;
+        const box = target.getBoundingClientRect();
+        if (!box.width) return;
+        const burst = document.createElement('div');
+        burst.className = 'combo-spark';
+        burst.setAttribute('aria-hidden', 'true');
+        burst.style.left = (box.left + box.width / 2) + 'px';
+        burst.style.top = (box.top + box.height / 2) + 'px';
+        const total = Math.min(16, 4 + 2 * count);
+        const radius = mobile ? 34 : Math.min(92, 36 + count * 8);
+        for (let i = 0; i < total; i++) {
+          const a = 2 * Math.PI * i / total;
+          const bit = document.createElement('i');
+          bit.style.setProperty('--dx', Math.cos(a) * radius * 1.4 + 'px');
+          bit.style.setProperty('--dy', Math.sin(a) * radius + 'px');
+          bit.style.background = i % 2 ? (teamKey === 'red' ? '#fb7185' : '#60a5fa') : '#fbbf24';
+          bit.style.animationDelay = (i % 3) * 35 + 'ms';
+          burst.appendChild(bit);
+        }
+        document.body.appendChild(burst);
+        setTimeout(() => burst.remove(), 800);
+      }
+
+      function spawnHpFloat(teamKey, text, type = 'hit', fromRemote = false, combo = 1) {
+        if (type === 'hit' || type === 'crit') showComboSpark(oppositeTeam(teamKey), combo);
         const cap = teamKey === 'red' ? 'Red' : 'Blue';
         const layer = document.getElementById(`rtFloat${cap}`);
         const sideEl = document.getElementById(`rtHpSide${cap}`);
@@ -14670,7 +14835,7 @@
           triggerHaptic('heal', teamKey);
         }
         if (!fromRemote && isOnlineHost()) {
-          broadcastOnlineMsg({ type: 'FX', team: teamKey, text, fxType: type });
+          broadcastOnlineMsg({ type: 'FX', team: teamKey, text, fxType: type, combo });
         }
       }
 
@@ -15542,7 +15707,7 @@
         const cdTotalMs = (state.realtime.cooldownDurationSec || 5) * 1000;
         const inCooldown = team.cooldownMs > 0;
         const localSide = getLocalOnlineSide();
-        const canControlTeam = (localSide === 'both' || localSide === teamKey);
+        const canControlTeam = (!isOnlineClient() || onlineSession.connectedToHost) && (localSide === 'both' || localSide === teamKey);
         const locked = !canControlTeam || state.phase !== 'playing' || state.realtime.paused || inCooldown || rtAttackInFlight[teamKey];
 
         if (inp) inp.disabled = !canControlTeam || state.phase !== 'playing' || state.realtime.paused || inCooldown;
@@ -15705,13 +15870,14 @@
         const cdSec = state.realtime.cooldownDurationSec || 5;
         team.cooldownMs = cdSec * 1000;
         team.stats.fail += 1;
+        breakOwnCombo(teamKey);
         recordRealtimeEvent({
           kind: 'fail',
           team: teamKey,
           word: '',
           reason: reasonText,
-          stampLabel: '⏰ 搶答超時！',
-          errorCode: 'timeout',
+          stampLabel: reasonText.includes('放棄') ? '🏳️ 主動放棄' : '⏰ 搶答超時！',
+          errorCode: reasonText.includes('放棄') ? 'forfeit' : 'timeout',
           cooldownSec: cdSec,
           redHpBefore: state.teams.red.hp,
           blueHpBefore: state.teams.blue.hp
@@ -15758,7 +15924,7 @@
           const t = state.teams[k];
           if (t.cooldownMs > 0) {
             const prevTenth = Math.ceil(t.cooldownMs / 100);
-            t.cooldownMs = Math.max(0, t.cooldownMs - dt);
+            t.cooldownMs = Math.max(clientMode ? 1 : 0, t.cooldownMs - dt);
             const nextTenth = Math.ceil(t.cooldownMs / 100);
             if (!isBuzzer) renderRealtimeTeamControls(k);
             const cap = k === 'red' ? 'Red' : 'Blue';
@@ -15832,6 +15998,11 @@
         }
         if (isBuzzer) {
           renderBuzzerConsole();
+          if (mobileTypingInputEl && mobileTypingInputEl.id === 'rtBuzzerInput') {
+            const seconds = Math.ceil(state.realtime.buzzer.remainingMs / 1000);
+            if (seconds !== lastMobileBuzzSecond) renderMobileZhuyinBar();
+            lastMobileBuzzSecond = seconds;
+          }
         }
 
         const intervalSec = state.settings.supplyInterval || 0;
@@ -15864,6 +16035,8 @@
         }
 
         renderRealtimeHud();
+
+        if (mobileTypingInputEl && !isBuzzer && isOnlineHost() && rtSyncTickCounter === 0) renderMobileZhuyinBar();
 
         // Host periodic timer sync once per second
         if (isOnlineHost()) {
@@ -15917,6 +16090,7 @@
         const norm = normalizeWord(rawWord);
         if (!norm) return;
 
+        const attackState = state;
         const cap = teamKey === 'red' ? 'Red' : 'Blue';
         sound.ensureContext();
         rtAttackInFlight[teamKey] = true;
@@ -15928,6 +16102,7 @@
           const cdSec = state.realtime.cooldownDurationSec || 5;
           team.cooldownMs = cdSec * 1000;
           team.stats.fail += 1;
+          breakOwnCombo(teamKey);
           const msg = errorsList.map(e => e.text).join('；');
           const failMeta = deriveReplayFailMeta(errorsList, charChecksRef, team);
           recordRealtimeEvent({
@@ -15990,6 +16165,10 @@
             }));
           }
 
+          while (state === attackState && state.phase === 'playing' && state.realtime.paused) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+          }
+          if (state !== attackState) return;
           if (state.phase !== 'playing' || state.mode !== 'realtime') {
             rtAttackInFlight[teamKey] = false;
             return;
@@ -16073,7 +16252,7 @@
             bibleRef: isBible ? (finalOutcome.bibleRef || '') : ''
           });
           const comboFloatTag = activeComboCount >= 2 ? ` · ${activeComboCount}連擊` : '';
-          spawnHpFloat(enemyKey, damage >= 3 ? `-${damage} 🔥${comboFloatTag}` : `-${damage}${comboFloatTag}`, damage >= 3 ? 'crit' : 'hit');
+          spawnHpFloat(enemyKey, damage >= 3 ? `-${damage} 🔥${comboFloatTag}` : `-${damage}${comboFloatTag}`, damage >= 3 ? 'crit' : 'hit', false, activeComboCount);
           sound.playHit(damage >= 3, activeComboCount);
           emitOnlineVfx({
             kind: 'word_hit',
@@ -16119,6 +16298,7 @@
           renderRealtimeTeamControls('red');
           renderRealtimeTeamControls('blue');
           renderBuzzerConsole();
+          if (mobileTypingInputEl) renderMobileZhuyinBar();
           renderHistoryDrawer();
 
           if (enemy.hp <= 0) {
@@ -16384,6 +16564,7 @@
         if (state.mode === 'classic') {
           payload.classicWord = document.getElementById('wordInput')?.value || '';
           payload.classicVal = validationState;
+          payload.classicJudging = classicAutoJudgeInFlight;
         } else {
           payload.inFlight = { red: Boolean(rtAttackInFlight.red), blue: Boolean(rtAttackInFlight.blue) };
         }
@@ -16851,7 +17032,10 @@
       function hostHandleClientMessage(msg, senderId) {
         if (!isOnlineHost() || !msg || !msg.type) return;
         if (isDuplicateOnlineMsg(msg)) return;
-        const cid = msg.clientId || msg._fromClient || senderId || 'remote';
+        const cid = msg.type === 'JOIN' ? (msg.clientId || msg._fromClient || senderId) :
+          (onlineSession.peerToClient.get(senderId) || (senderId === msg._fromClient ? senderId : null));
+        if (!cid) return;
+        if (msg.type === 'PING') { broadcastOnlineMsg({type:'PONG',targetClientId:cid}); return; }
 
         if (msg.type === 'JOIN') {
           const refState = onlineSession.pendingHostState || state;
@@ -16859,6 +17043,22 @@
             onlineSession.peerToClient.set(senderId, cid);
           }
 
+          // An occupied seat stays reserved for its original controller across reconnects.
+          const requested = msg.team === 'blue' ? 'blue' : 'red';
+          const assigned = onlineSession.slots[requested] === 'host' ? oppositeTeam(requested) : requested;
+          const occupant = onlineSession.slots[assigned];
+          if (msg.team !== 'spectator' && occupant && occupant !== cid) {
+            msg = {...msg, team:'spectator'};
+            broadcastOnlineMsg({type:'TOAST', targetClientId:cid, text:'此隊已有主控裝置，已轉為觀眾。原裝置斷線後可重新連線。'});
+          }
+          if (msg.team !== 'spectator' && senderId !== cid) {
+            for (const [peerId, client] of onlineSession.peerToClient) {
+              if (client === cid && peerId !== senderId) {
+                onlineSession.peerToClient.delete(peerId);
+                onlineSession.conns.get(peerId)?.close();
+              }
+            }
+          }
           // Spectator join: never occupies Red or Blue slots
           if (msg.team === 'spectator') {
             ['red', 'blue'].forEach(tk => {
@@ -16951,6 +17151,8 @@
         // Spectators are strictly read-only for gameplay & team renaming
         if (onlineSession.spectators.has(cid) || msg.team === 'spectator') return;
 
+        if ((msg.team !== 'red' && msg.team !== 'blue') || onlineSession.slots[msg.team] !== cid) return;
+
         // #3 Lobby Custom Team Name (client can only rename their own assigned Red/Blue team)
         if (msg.type === 'RENAME_TEAM' && (msg.team === 'red' || msg.team === 'blue')) {
           if (onlineSession.slots[msg.team] !== cid) return;
@@ -16977,7 +17179,7 @@
         }
 
         if (msg.type === 'CLASSIC_WORD' && state.mode === 'classic' && state.phase === 'playing') {
-          if (msg.team !== state.turn.currentTeam || state.turn.isTimedOut) return;
+          if (msg.team !== state.turn.currentTeam || state.turn.isTimedOut || classicAutoJudgeInFlight) return;
           const incoming = String(msg.word || '').slice(0, 16);
           const inp = document.getElementById('wordInput');
           if (inp && inp.value !== incoming) {
@@ -17073,6 +17275,7 @@
             onlineSession.conns.set(conn.peer, conn);
             conn.on('data', (data) => hostHandleClientMessage(data, conn.peer));
             conn.on('close', () => {
+              if (onlineSession.conns.get(conn.peer) !== conn) return;
               onlineSession.conns.delete(conn.peer);
               const lostCid = onlineSession.peerToClient.get(conn.peer);
               onlineSession.peerToClient.delete(conn.peer);
@@ -17086,7 +17289,7 @@
                 const refState = onlineSession.pendingHostState || state;
                 ['red', 'blue'].forEach(tk => {
                   if (onlineSession.slots[tk] === lostCid) {
-                    onlineSession.slots[tk] = null;
+                    // Keep the controller reservation until this room closes.
                     showToast(`⚠️ 【${refState.teams[tk].name}】已斷線（可用原房號隨時重連）`);
                   }
                 });
@@ -17131,7 +17334,7 @@
         next.phase = 'playing';
         next.mode = prevMode;
         next.settings = {
-          targetScore: prevMode === 'classic' ? (prevSettings.targetScore ?? 10) : null,
+          targetScore: prevMode === 'classic' ? (prevSettings.targetScore ?? null) : null,
           turnDuration: prevSettings.turnDuration || 30,
           initialHp: prevSettings.initialHp || 10,
           supplyInterval: prevSettings.supplyInterval ?? 20,
@@ -17436,6 +17639,8 @@
       }
 
       function clientHandleHostMessage(msg) {
+        if (msg?._fromHost) lastHostMessageAt = Date.now();
+        if (msg?.targetClientId && msg.targetClientId !== onlineSession.clientId) return;
         if (!isOnlineClient() || !msg || !msg.type) return;
         if (isDuplicateOnlineMsg(msg)) return;
 
@@ -17592,9 +17797,9 @@
         }
 
         if (msg.type === 'FX') {
-          spawnHpFloat(msg.team, msg.text, msg.fxType || 'hit', true);
+          spawnHpFloat(msg.team, msg.text, msg.fxType || 'hit', true, msg.combo || 1);
           if (msg.fxType === 'heal') sound.playHeal();
-          else sound.playHit(msg.fxType === 'crit', state.realtime ? (state.realtime.comboCount || 1) : 1);
+          else sound.playHit(msg.fxType === 'crit', msg.combo || 1);
           return;
         }
 
@@ -17660,6 +17865,7 @@
             }
           } else {
             stopRealtimeLoop();
+            onlineSession.classicSubmitInFlight = Boolean(msg.classicJudging);
             const nextTurnKey = `${state.mode}:${state.turn?.roundNumber}:${state.turn?.currentTeam}`;
             const turnChanged = nextTurnKey !== prevTurnKey;
             if (turnChanged || state.phase !== 'playing' || state.turn.isTimedOut) {
@@ -17766,6 +17972,7 @@
             if (!onlineSession.active || onlineSession.hostConn !== conn) return;
             onlineSession.connectedToHost = false;
             onlineSession.hostConn = null;
+            renderAll();
             showToast('⚠️ 連線中斷，正在嘗試自動重連房主...');
             scheduleClientReconnect();
           });
@@ -18418,6 +18625,7 @@
       }, { passive: false });
 
       function openModal(id) {
+        if (mobileTypingInputEl) { mobileTypingInputEl.blur(); mobileTypingInputEl = null; renderMobileZhuyinBar(); }
         document.getElementById(id)?.classList.add('open');
         syncBodyScrollLock();
       }
@@ -19104,7 +19312,7 @@
         const isFinished = state.phase === 'finished';
         const isClient = isOnlineClient();
         const isWaitModalOpen = Boolean(document.getElementById('onlineWaitModal')?.classList.contains('open'));
-        const isClientMyTurn = isClient && !isFinished && !isWaitModalOpen && curTeamKey === onlineSession.clientTeam && !state.turn.isTimedOut;
+        const isClientMyTurn = isClient && onlineSession.connectedToHost && !isFinished && !isWaitModalOpen && curTeamKey === onlineSession.clientTeam && !state.turn.isTimedOut;
 
         const banner = document.getElementById('turnBanner');
         if (isFinished) {
@@ -19194,6 +19402,8 @@
         const idiomBtnLabel = document.getElementById('btnPassIdiomLabel');
         const consoleEl = document.getElementById('hostConsole');
 
+        const manualSlot = document.getElementById('manualOverrideSlot');
+        if (manualSlot) manualSlot.innerHTML = '';
         const raw = inputEl.value;
         const norm = normalizeWord(raw);
         const charLen = Array.from(norm).length;
@@ -19203,7 +19413,7 @@
         const curTeam = state.teams[state.turn.currentTeam];
         const v = validationState;
         const isClient = isOnlineClient();
-        const isClientMyTurn = isClient && state.phase === 'playing' && state.turn.currentTeam === onlineSession.clientTeam && !state.turn.isTimedOut;
+        const isClientMyTurn = isClient && onlineSession.connectedToHost && state.phase === 'playing' && state.turn.currentTeam === onlineSession.clientTeam && !state.turn.isTimedOut;
         const isHintedWord = Boolean(norm && v.word === norm && v.hintedMatch);
         const passAllowed = canPassCurrentWord();
         const idiomPassAllowed = canPassIdiomWord();
@@ -19229,9 +19439,11 @@
         document.getElementById('btnFailNormal').disabled = (state.phase !== 'playing');
         const checkBtnEl = document.getElementById('btnCheckWordNow');
         if (checkBtnEl) {
-          checkBtnEl.textContent = (!isClient && classicAutoJudgeInFlight) ? '⏳ 審查中...' : '🚀 送出審查';
+          const judging = isClient ? onlineSession.classicSubmitInFlight : classicAutoJudgeInFlight;
+          inputEl.readOnly = judging;
+          checkBtnEl.textContent = judging ? '⏳ 審查中...' : '🚀 送出審查';
           checkBtnEl.disabled = isClient
-            ? (!isClientMyTurn || !norm)
+            ? (!isClientMyTurn || !norm || onlineSession.classicSubmitInFlight)
             : ((state.phase !== 'playing') || state.turn.isTimedOut || classicAutoJudgeInFlight || !norm);
         }
 
@@ -19357,7 +19569,7 @@
             ? `⛔ 這個詞不能過關（${hardLockReasons.join('、')}），請換一個詞重打！`
             : '⛔ 這個詞不能過關，請換一個詞重打！';
 
-          const overrideHtml = (!hasHardLock && !isClient)
+          const overrideHtml = (!hasHardLock && !isClient && document.getElementById('hostManualDetails').open)
             ? `<label class="override-row">
                  <input id="chkHostOverride" type="checkbox" ${v.hostOverride ? 'checked' : ''} />
                  <span>🔓 主持人特例放行（勾選後可按「送出審查」或展開手動介入判定）</span>
@@ -19376,8 +19588,8 @@
             ${defHtml}
             ${bibleHtml}
             ${noticesHtml}
-            ${overrideHtml}
           `;
+          if (manualSlot) manualSlot.innerHTML = overrideHtml;
 
           const chk = document.getElementById('chkHostOverride');
           if (chk) {
@@ -19878,6 +20090,7 @@
       function sendClassicWordFromClient(immediate = false) {
         if (!isOnlineClient() || state.mode !== 'classic' || state.phase !== 'playing') return;
         if (state.turn.currentTeam !== onlineSession.clientTeam || state.turn.isTimedOut) return;
+        if (onlineSession.classicSubmitInFlight) return;
         const val = document.getElementById('wordInput').value;
         if (immediate) {
           if (!normalizeWord(val)) {
@@ -19890,8 +20103,8 @@
           if (onlineSession.classicSubmitTimer) clearTimeout(onlineSession.classicSubmitTimer);
           onlineSession.classicSubmitTimer = setTimeout(() => {
             if (onlineSession.classicSubmitInFlight) {
-              onlineSession.classicSubmitInFlight = false;
-              renderCenterConsole();
+              sendOnlineMsg({type:'PING'});
+              showToast('系統仍在審查，請稍候。');
             }
           }, 4500);
         }
@@ -19918,8 +20131,13 @@
         }
       }
 
+      document.getElementById('hostManualDetails').addEventListener('toggle', () => {
+        if (!document.getElementById('hostManualDetails').open) validationState.hostOverride = false;
+        renderValidationUI();
+      });
       const classicWordInputEl = document.getElementById('wordInput');
       const onClassicWordLiveInput = () => {
+        if (classicAutoJudgeInFlight || onlineSession.classicSubmitInFlight) return;
         if (isOnlineClient() && state.mode === 'classic') {
           renderValidationUI();
           sendClassicWordFromClient(false);
@@ -20241,7 +20459,7 @@
           if (Array.isArray(checks)) {
             checks.forEach(item => {
               if (!item || !item.pron) return;
-              const syms = stripTone(item.pron).match(/[ㄅ-ㄩ]/g);
+              const syms = String(item.pron).match(/[ㄅ-ㄩ]/g);
               if (syms) syms.forEach(markSymbol);
             });
           }
@@ -20575,6 +20793,7 @@
       let mobileTypingInputEl = null;
       let mobileBlurTimer = null;
       let mobileBarRaf = null;
+      let lastMobileBuzzSecond = null;
 
       function isTouchDeviceOrTablet() {
         const coarse = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -20604,49 +20823,100 @@
         return null;
       }
 
-      function positionMobileZhuyinBar() {
-        const bar = document.getElementById('mobileZhuyinBar');
-        if (!bar || !bar.classList.contains('show')) return;
-        const vv = window.visualViewport;
-        if (vv) {
-          bar.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
-          bar.style.left = `${Math.max(0, Math.round(vv.offsetLeft))}px`;
-          bar.style.width = `${Math.round(vv.width)}px`;
-          bar.style.right = 'auto';
-        } else {
-          bar.style.top = '0px';
-          bar.style.left = '0px';
-          bar.style.right = '0px';
-          bar.style.width = '';
+      let mobileRow = null, mobileOrigin = null, mobileTurn = null;
+      const mobileFeedback = new MutationObserver(updateMobileNotice);
+      if (window.ResizeObserver) {
+        const layoutObserver = new ResizeObserver(positionMobileZhuyinBar);
+        for (const selector of ['#mzyNotice', '#mzyRows', '#mobileZhuyinBar .mzy-top-row']) {
+          layoutObserver.observe(document.querySelector(selector));
         }
       }
+      let keyboardWidth = 0, keyboardCloseTimer = null;
+      function trackKeyboardVisibility() {
+        clearTimeout(keyboardCloseTimer);
+        if (!mobileRow) return;
+        if (isVirtualKeyboardOpen()) {
+          keyboardWidth = innerWidth;
+        } else if (keyboardWidth && Math.abs(innerWidth - keyboardWidth) < 4 && visualViewport.scale === 1) {
+          keyboardCloseTimer = setTimeout(() => {
+            if (mobileTypingInputEl && Math.abs(innerWidth - keyboardWidth) < 4 && !isVirtualKeyboardOpen()) {
+              mobileTypingInputEl.blur();
+            }
+          }, 350);
+        } else keyboardWidth = 0;
+      }
 
-      function alignInputBelowMobileBar() {
-        if (!mobileTypingInputEl || !shouldUseFloatingZhuyinBar()) return;
+      function updateMobileNotice() {
+        const input = mobileTypingInputEl;
+        if (!input || !mobileRow) return;
+        const notice = document.getElementById('mzyNotice');
+        const feedback = document.getElementById(mobileRow.dataset.feedback);
+        const header = feedback?.querySelector('.val-header');
+        const error = validationState.errors?.[0];
+        const msg = input.id === 'wordInput' && error && validationState.word === normalizeWord(input.value)
+          ? error.text : (header || feedback)?.textContent.trim().replace(/\s+/g,' ');
+        const text = msg || (state.mode === 'classic' ? '輸入詞語，亮綠色的注音已使用。' : '輸入詞語後點出招。');
+        if (notice.textContent !== text) notice.textContent = text;
+      }
+
+      function releaseMobileRow() {
+        if (!mobileRow) return;
+        clearTimeout(keyboardCloseTimer);
+        keyboardWidth = 0;
+        mobileFeedback.disconnect();
+        mobileRow.classList.remove('mobile-answer-row');
+        for (const key of ['left','top','width','height']) mobileRow.style.removeProperty(key);
+        delete mobileRow.dataset.feedback;
+        mobileRow = mobileTurn = null;
+        const origin = mobileOrigin;
+        mobileOrigin = null;
+        if (origin) requestAnimationFrame(() => {
+          if (!mobileRow) window.scrollTo({left:origin.x,top:origin.y,behavior:'instant'});
+        });
+      }
+
+      function positionMobileZhuyinBar() {
         const bar = document.getElementById('mobileZhuyinBar');
-        if (!bar || !bar.classList.contains('show')) return;
-        positionMobileZhuyinBar();
-        const barRect = bar.getBoundingClientRect();
-        const inpRect = mobileTypingInputEl.getBoundingClientRect();
+        if (!mobileRow || !bar.classList.contains('show')) return;
         const vv = window.visualViewport;
-        const visibleBottom = vv ? vv.height : window.innerHeight;
-        const desiredTopInViewport = barRect.height + 16;
-        const isTabletWide = window.innerWidth > 768;
-        if (isTabletWide) {
-          const coveredByBar = inpRect.top < barRect.bottom + 10;
-          const coveredByKb = inpRect.bottom > visibleBottom - 20;
-          if (!coveredByBar && !coveredByKb) return;
-        }
-        const delta = inpRect.top - desiredTopInViewport;
-        if (Math.abs(delta) > 10) {
-          window.scrollBy({ top: delta, behavior: 'smooth' });
-        }
+        const w = Math.floor(vv?.width || innerWidth);
+        const h = Math.floor(vv?.height || innerHeight);
+        const split = w >= 540 && (h < 320 || w > h * 1.45);
+        bar.style.setProperty('--row-limit',Math.max(50,h-60)+'px');
+        bar.classList.toggle('split',split);
+        bar.classList.toggle('tight',h < 310 || w < 355);
+        bar.classList.toggle('tiny',h < 145 || (!split && h < 240));
+        Object.assign(bar.style,{left:(vv?.offsetLeft || 0)+'px',top:(vv?.offsetTop || 0)+'px',
+          right:'auto',width:w+'px',height:h+'px'});
+        const slot = document.getElementById('mzySlot').getBoundingClientRect();
+        Object.assign(mobileRow.style,{left:slot.left+'px',top:slot.top+'px',width:slot.width+'px',height:slot.height+'px'});
+      }
+
+      function dockMobileRow() {
+        const input = mobileTypingInputEl;
+        if (mobileRow === input.parentElement) return;
+        releaseMobileRow();
+        mobileOrigin = {x:scrollX,y:scrollY};
+        mobileTurn = state.turn.roundNumber;
+        mobileRow = input.parentElement;
+        if (window.visualViewport) trackKeyboardVisibility();
+        mobileRow.classList.add('mobile-answer-row');
+        mobileRow.dataset.feedback = {wordInput:'validationPanel',rtBuzzerInput:'rtBuzzerFeedback',
+          rtInputRed:'rtFeedbackRed',rtInputBlue:'rtFeedbackBlue'}[input.id];
+        mobileFeedback.observe(document.getElementById(mobileRow.dataset.feedback),{childList:true,subtree:true,characterData:true});
+        updateMobileNotice();
       }
 
       function renderMobileZhuyinBar() {
         const bar = document.getElementById('mobileZhuyinBar');
         if (!bar) return;
 
+        if (mobileTypingInputEl && (mobileTypingInputEl.disabled || state.phase !== 'playing' ||
+            (state.mode === 'classic' && (state.turn.isTimedOut || (mobileRow && mobileTurn !== state.turn.roundNumber))) ||
+            document.querySelector('.modal-overlay.open, .countdown-overlay.open'))) {
+          mobileTypingInputEl.blur();
+          mobileTypingInputEl = null;
+        }
         const isMobileOrTablet = shouldUseFloatingZhuyinBar();
         const teamKey = resolveMobileTypingTeam(mobileTypingInputEl);
         const shouldShow = Boolean(
@@ -20659,6 +20929,7 @@
         );
 
         if (!shouldShow) {
+          releaseMobileRow();
           bar.classList.remove('show', 'is-red', 'is-blue');
           document.body.classList.remove('kb-typing-active');
           return;
@@ -20669,11 +20940,12 @@
         bar.classList.add('show');
         bar.classList.toggle('is-red', teamKey === 'red');
         bar.classList.toggle('is-blue', teamKey === 'blue');
+        dockMobileRow();
         document.body.classList.add('kb-typing-active');
 
         const teamPill = document.getElementById('mzyTeamPill');
         if (teamPill) {
-          teamPill.textContent = `${teamKey === 'red' ? '🔴' : '🔵'} ${team.name}可用注音`;
+          teamPill.textContent = `${teamKey === 'red' ? '🔴' : '🔵'} ${team.name}`;
         }
 
         const statPill = document.getElementById('mzyStatPill');
@@ -20681,7 +20953,7 @@
           if (isRt) {
             if (state.realtime.playType === 'buzzer' && state.realtime.buzzer.lockedTeam === teamKey) {
               const sec = Math.max(0, Math.ceil((state.realtime.buzzer.remainingMs || 0) / 1000));
-              statPill.textContent = `⏱ ${sec}s`;
+              statPill.textContent = `⏱ ${sec}s · ${state.teams.red.hp} : ${state.teams.blue.hp}`;
               statPill.classList.toggle('is-danger', sec <= 3);
             } else {
               statPill.textContent = `❤️ ${state.teams.red.hp} : ${state.teams.blue.hp} 💙`;
@@ -20689,9 +20961,14 @@
             }
           } else {
             const rem = state.turn.timerRemaining;
-            statPill.textContent = state.turn.isTimedOut ? '⏰ 超時' : `⏱ ${rem}s`;
+            statPill.textContent = state.turn.isTimedOut ? '⏰ 超時' : `⏱ ${rem}s · 紅 ${state.teams.red.score} : ${state.teams.blue.score} 藍`;
             statPill.classList.toggle('is-danger', rem <= 5 || state.turn.isTimedOut);
           }
+        }
+
+        if (isRt && statPill && state.realtime.comboCount >= 2) {
+          const owner = state.realtime.comboTeam === 'red' ? '紅' : '藍';
+          statPill.textContent += ` · ${owner}×${state.realtime.comboCount}`;
         }
 
         const debuffPill = document.getElementById('mzyDebuffPill');
@@ -20743,12 +21020,13 @@
 
             const rowHtml = [
               `<div class="mzy-row"><span class="mzy-row-label lbl-i">聲</span><div class="mzy-tiles">${renderTiles(team.zhuyin.initials, 't-i') || '<span style="font-size:0.74rem;color:var(--ink-muted);">無</span>'}</div></div>`,
-              `<div class="mzy-row"><span class="mzy-row-label lbl-m">介</span><div class="mzy-tiles" style="flex:0 1 auto;">${renderTiles(team.zhuyin.medials, 't-m') || '<span style="font-size:0.74rem;color:var(--ink-muted);">無</span>'}</div><span class="mzy-row-label lbl-f" style="margin-left:4px;">韻</span><div class="mzy-tiles">${renderTiles(team.zhuyin.finals, 't-f') || '<span style="font-size:0.74rem;color:var(--ink-muted);">無</span>'}</div></div>`
+              `<div class="mzy-row"><span class="mzy-row-label lbl-m">介</span><div class="mzy-tiles">${renderTiles(team.zhuyin.medials, 't-m') || '<span style="font-size:0.74rem;color:var(--ink-muted);">無</span>'}</div></div><div class="mzy-row"><span class="mzy-row-label lbl-f">韻</span><div class="mzy-tiles">${renderTiles(team.zhuyin.finals, 't-f') || '<span style="font-size:0.74rem;color:var(--ink-muted);">無</span>'}</div></div>`
             ];
             rowsEl.innerHTML = rowHtml.join('');
           }
         }
 
+        if (rowsEl && debuffPill && !debuffPill.isConnected) rowsEl.append(debuffPill);
         positionMobileZhuyinBar();
         syncLiveZhuyinHighlight(teamKey);
       }
@@ -20761,8 +21039,7 @@
           if (!shouldUseFloatingZhuyinBar()) return;
           mobileTypingInputEl = el;
           renderMobileZhuyinBar();
-          setTimeout(alignInputBelowMobileBar, 140);
-          setTimeout(alignInputBelowMobileBar, 360);
+          requestAnimationFrame(positionMobileZhuyinBar);
         });
         el.addEventListener('blur', () => {
           if (mobileBlurTimer) clearTimeout(mobileBlurTimer);
@@ -20797,13 +21074,14 @@
             if (!mobileTypingInputEl && active && FLOATING_ZHUYIN_INPUT_IDS.includes(active.id) && shouldUseFloatingZhuyinBar()) {
               mobileTypingInputEl = active;
               renderMobileZhuyinBar();
-              alignInputBelowMobileBar();
+
               return;
             }
             positionMobileZhuyinBar();
           });
         };
         window.visualViewport.addEventListener('resize', onVvChange);
+        window.visualViewport.addEventListener('resize', trackKeyboardVisibility);
         window.visualViewport.addEventListener('scroll', onVvChange);
       }
       window.addEventListener('resize', () => {
@@ -20814,6 +21092,27 @@
           renderMobileZhuyinBar();
         }
       });
+
+      window.addEventListener('orientationchange', () => {
+        clearTimeout(keyboardCloseTimer);
+        keyboardWidth = 0;
+        requestAnimationFrame(positionMobileZhuyinBar);
+      });
+      document.addEventListener('mousedown', e => {
+        if (mobileRow && e.target.closest('.mobile-answer-row button')) e.preventDefault();
+      });
+
+      let lastHostMessageAt = Date.now();
+      setInterval(() => {
+        if (!isOnlineClient() || !onlineSession.connectedToHost) { lastHostMessageAt = Date.now(); return; }
+        if (Date.now() - lastHostMessageAt > 9000) {
+          onlineSession.connectedToHost = false;
+          onlineSession.hostConn?.close();
+          renderAll();
+          scheduleClientReconnect();
+          showToast('與房主連線中斷，正在重連。請保留此頁面。');
+        } else sendOnlineMsg({type:'PING'});
+      }, 2000);
 
       // Boot: check ?room= invite link first (with saved team restore for reload), otherwise check saved game
       const urlParams = new URLSearchParams(location.search);
