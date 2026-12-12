@@ -5417,9 +5417,7 @@
       display: flex;
     }
 
-    body.kb-typing-active .arena {
-      padding-bottom: 62vh !important;
-    }
+
 
     @media (min-width: 769px) {
       .mobile-zy-bar {
@@ -5454,9 +5452,7 @@
         font-size: 1.2rem;
         border-radius: 8px;
       }
-      body.kb-typing-active .arena {
-        padding-bottom: 52vh !important;
-      }
+  
     }
 
     .mzy-top-row {
@@ -7063,6 +7059,95 @@
       }
     }
   
+  
+    /* The native field stays mounted during IME composition and rotation. */
+    html:has(body.kb-typing-active), body.kb-typing-active { overflow:hidden; overscroll-behavior:none; }
+    body.kb-typing-active .app-shell { pointer-events:none; }
+    body.kb-typing-active .mobile-answer-row {
+      position:fixed !important; z-index:66; pointer-events:auto;
+      display:flex !important; flex-flow:row nowrap !important; gap:7px;
+      margin:0 !important; padding:0 !important; max-width:none !important;
+    }
+    body.kb-typing-active .mobile-answer-row > input {
+      flex:1 1 0 !important; min-width:0 !important; width:0 !important;
+      font-size:18px !important; padding:0 10px; height:100% !important;
+    }
+    body.kb-typing-active .mobile-answer-row > button {
+      width:auto !important; flex:none !important; font-size:14px; white-space:nowrap;
+      padding:0 10px; height:100% !important; min-height:0;
+    }
+    #mobileZhuyinBar.show {
+      --tile:clamp(28px,8vw,40px); --gap:5px;
+      display:grid; grid-template-columns:minmax(0,1fr);
+      grid-template-rows:auto minmax(0,1fr) auto auto; gap:10px;
+      padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+      box-sizing:border-box; overflow:hidden; border:0;
+    }
+    #mobileZhuyinBar .mzy-top-left { flex-wrap:nowrap; gap:4px; }
+    #mobileZhuyinBar .mzy-team-pill { overflow:hidden; text-overflow:ellipsis; }
+    #mobileZhuyinBar .mzy-stat-pill { flex:none; font-variant-numeric:tabular-nums; }
+    #mobileZhuyinBar .mzy-close-btn { flex:none; min-height:34px; }
+    #mobileZhuyinBar .mzy-rows {
+      min-height:0; overflow:auto; overscroll-behavior:contain;
+      gap:12px; padding:7px; scrollbar-width:thin;
+    }
+    #mobileZhuyinBar .mzy-row { gap:var(--gap); }
+    #mobileZhuyinBar .mzy-tiles { gap:var(--gap); }
+    #mobileZhuyinBar .mzy-tile, #mobileZhuyinBar .mzy-row-label {
+      height:var(--tile); min-width:var(--tile); width:var(--tile);
+      padding:0; margin:0; font-size:calc(var(--tile)*.61);
+    }
+    #mobileZhuyinBar .mzy-row-label { font-size:calc(var(--tile)*.45); }
+    #mobileZhuyinBar .mzy-row-label.lbl-f { margin:0 !important; }
+    #mzySlot { height:48px; }
+    #mzyNotice { font-size:14px; line-height:1.45; min-height:21px; max-height:3em; overflow:auto; color:#374151; }
+    #mzyDebuffPill { align-self:flex-start; }
+    #mobileZhuyinBar.split {
+      grid-template-columns:minmax(0,3fr) minmax(252px,2fr);
+      grid-template-rows:auto auto minmax(0,1fr); gap:8px 12px;
+    }
+    #mobileZhuyinBar.split .mzy-rows { grid-area:1/1/-1/2; }
+    #mobileZhuyinBar.split .mzy-top-row, #mobileZhuyinBar.split #mzySlot, #mobileZhuyinBar.split #mzyNotice { grid-column:2; }
+    #mobileZhuyinBar.tight { --tile:24px; --gap:3px; gap:5px 9px; padding-block:max(5px,env(safe-area-inset-top)) 5px; }
+    #mobileZhuyinBar.tight .mzy-rows { gap:5px; padding:4px; }
+    #mobileZhuyinBar.tight #mzySlot { height:39px; }
+    #mobileZhuyinBar.tight #mzyNotice { font-size:12px; min-height:0; max-height:2.9em; }
+    #mobileZhuyinBar.tight .mzy-close-btn { min-height:28px; }
+    #mobileZhuyinBar.tight .mzy-top-row > * *, #mobileZhuyinBar.tight .mzy-close-btn { padding:3px 5px; font-size:12px; }
+    #mobileZhuyinBar.tiny { --tile:20px; --gap:2px; }
+    #mobileZhuyinBar.tiny .mzy-rows { gap:3px; }
+    #mobileZhuyinBar.tiny #mzySlot { height:34px; }
+    @media (pointer:coarse), (max-width:1080px) {
+      #wordInput,#rtBuzzerInput,#rtInputRed,#rtInputBlue { font-size: max(16px,1rem); }
+    }
+    body.kb-typing-active :is(.tools-drawer,.history-drawer):not(.open) { visibility:hidden; }
+    #mobileZhuyinBar .mzy-rows { justify-content:safe center; }
+    #mobileZhuyinBar:not(.tight) { --tile:clamp(32px,9vw,48px); --gap:7px; }
+    #mobileZhuyinBar:not(.tight) .mzy-rows { gap:var(--gap); }
+    #mobileZhuyinBar:not(.tight) .mzy-row { padding:9px 6px; border:1px solid #e7e5e4; background:#ffffffba; border-radius:14px; }
+    #mobileZhuyinBar:not(.tight) .mzy-row-label { background:transparent; font-weight:800; }
+    #mobileZhuyinBar:not(.tight) .mzy-tile { border-radius:9px; }
+    #mobileZhuyinBar:not(.tight) .mzy-top-row { border-bottom:1px solid #dedad0; padding-bottom:9px; }
+    #mobileZhuyinBar:not(.tight) .mzy-stat-pill { font-size:14px; }
+    #mobileZhuyinBar.split:not(.tight) { grid-template-rows:auto auto auto; align-content:center; }
+    #mobileZhuyinBar.split:not(.tight) .mzy-rows { max-height:var(--row-limit); }
+    #mobileZhuyinBar.split:not(.tight) #mzyNotice { align-self:start; }
+    #mobileZhuyinBar.tight #mzyNotice { overflow:auto; }
+    #mobileZhuyinBar.tight .mzy-tile { border-radius:5px; }
+    #mobileZhuyinBar .mzy-row { flex:none; }
+    #mobileZhuyinBar .mzy-row-label.lbl-i { color:var(--red-main); }
+    #mobileZhuyinBar.is-blue .mzy-row-label.lbl-i { color:var(--blue-main); }
+    #mobileZhuyinBar .mzy-top-left { flex:1; }
+    #mobileZhuyinBar .mzy-team-pill { min-width:0; }
+    #mobileZhuyinBar.split.tight:not(.tiny) { --tile:clamp(24px,3.7vw,32px); }
+    #mobileZhuyinBar.tight.split .mzy-rows { justify-content:safe center; }
+    #mobileZhuyinBar .mzy-rows > * { flex-shrink:0; }
+    #mobileZhuyinBar.split.tight { align-content:center; grid-template-rows:auto auto auto; }
+    #mobileZhuyinBar.split.tight .mzy-rows { max-height:calc(var(--row-limit) + 46px); }
+    #mobileZhuyinBar.split.tight #mzyNotice { max-height:min(2.9em, max(16px, calc(var(--row-limit) - 28px))); }
+    #mobileZhuyinBar.tight .mzy-team-pill { max-width:28vw; }
+    #mobileZhuyinBar:not(.tight) .mzy-rows { align-content:center; }
+    #mobileZhuyinBar #mzyNotice { overflow-wrap:anywhere; }
   </style>
   <meta property="og:title" content="拼字對決｜注音雙隊對戰系統">
   <meta property="og:description" content="實體團康遊戲《拼字對決》網頁版，支援經典回合制與即時血量對戰、多機連線、純台灣教育部辭典與和合本聖經自動檢核、功能卡實戰特效與 5–10 秒精采回顧。">
@@ -7858,11 +7943,12 @@
       <div class="mzy-top-left">
         <span id="mzyTeamPill" class="mzy-team-pill">🔴 紅隊注音</span>
         <span id="mzyStatPill" class="mzy-stat-pill">⏱ 30s</span>
-        <span id="mzyDebuffPill" class="mzy-debuff-pill" style="display:none;"></span>
       </div>
       <button id="btnCloseMobileKb" class="mzy-close-btn" type="button">✕ 收鍵盤</button>
     </div>
-    <div id="mzyRows" class="mzy-rows"></div>
+    <div id="mzyRows" class="mzy-rows"><span id="mzyDebuffPill" class="mzy-debuff-pill"></span></div>
+    <div id="mzySlot" aria-hidden="true"></div>
+    <div id="mzyNotice" role="status"></div>
   </div>
 
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
@@ -14347,6 +14433,7 @@
       }
 
       function advanceTurn(clearInput = true, keepNewHighlight = false) {
+        if (mobileTypingInputEl) mobileTypingInputEl.blur();
         stopTimer();
         clearAutoTimeout();
         const finishedTeam = state.turn.currentTeam;
@@ -15832,6 +15919,11 @@
         }
         if (isBuzzer) {
           renderBuzzerConsole();
+          if (mobileTypingInputEl && mobileTypingInputEl.id === 'rtBuzzerInput') {
+            const seconds = Math.ceil(state.realtime.buzzer.remainingMs / 1000);
+            if (seconds !== lastMobileBuzzSecond) renderMobileZhuyinBar();
+            lastMobileBuzzSecond = seconds;
+          }
         }
 
         const intervalSec = state.settings.supplyInterval || 0;
@@ -15864,6 +15956,8 @@
         }
 
         renderRealtimeHud();
+
+        if (mobileTypingInputEl && !isBuzzer && isOnlineHost() && rtSyncTickCounter === 0) renderMobileZhuyinBar();
 
         // Host periodic timer sync once per second
         if (isOnlineHost()) {
@@ -16119,6 +16213,7 @@
           renderRealtimeTeamControls('red');
           renderRealtimeTeamControls('blue');
           renderBuzzerConsole();
+          if (mobileTypingInputEl) renderMobileZhuyinBar();
           renderHistoryDrawer();
 
           if (enemy.hp <= 0) {
@@ -18418,6 +18513,7 @@
       }, { passive: false });
 
       function openModal(id) {
+        if (mobileTypingInputEl) { mobileTypingInputEl.blur(); mobileTypingInputEl = null; renderMobileZhuyinBar(); }
         document.getElementById(id)?.classList.add('open');
         syncBodyScrollLock();
       }
@@ -20575,6 +20671,7 @@
       let mobileTypingInputEl = null;
       let mobileBlurTimer = null;
       let mobileBarRaf = null;
+      let lastMobileBuzzSecond = null;
 
       function isTouchDeviceOrTablet() {
         const coarse = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -20604,49 +20701,100 @@
         return null;
       }
 
-      function positionMobileZhuyinBar() {
-        const bar = document.getElementById('mobileZhuyinBar');
-        if (!bar || !bar.classList.contains('show')) return;
-        const vv = window.visualViewport;
-        if (vv) {
-          bar.style.top = `${Math.max(0, Math.round(vv.offsetTop))}px`;
-          bar.style.left = `${Math.max(0, Math.round(vv.offsetLeft))}px`;
-          bar.style.width = `${Math.round(vv.width)}px`;
-          bar.style.right = 'auto';
-        } else {
-          bar.style.top = '0px';
-          bar.style.left = '0px';
-          bar.style.right = '0px';
-          bar.style.width = '';
+      let mobileRow = null, mobileOrigin = null, mobileTurn = null;
+      const mobileFeedback = new MutationObserver(updateMobileNotice);
+      if (window.ResizeObserver) {
+        const layoutObserver = new ResizeObserver(positionMobileZhuyinBar);
+        for (const selector of ['#mzyNotice', '#mzyRows', '#mobileZhuyinBar .mzy-top-row']) {
+          layoutObserver.observe(document.querySelector(selector));
         }
       }
+      let keyboardWidth = 0, keyboardCloseTimer = null;
+      function trackKeyboardVisibility() {
+        clearTimeout(keyboardCloseTimer);
+        if (!mobileRow) return;
+        if (isVirtualKeyboardOpen()) {
+          keyboardWidth = innerWidth;
+        } else if (keyboardWidth && Math.abs(innerWidth - keyboardWidth) < 4 && visualViewport.scale === 1) {
+          keyboardCloseTimer = setTimeout(() => {
+            if (mobileTypingInputEl && Math.abs(innerWidth - keyboardWidth) < 4 && !isVirtualKeyboardOpen()) {
+              mobileTypingInputEl.blur();
+            }
+          }, 350);
+        } else keyboardWidth = 0;
+      }
 
-      function alignInputBelowMobileBar() {
-        if (!mobileTypingInputEl || !shouldUseFloatingZhuyinBar()) return;
+      function updateMobileNotice() {
+        const input = mobileTypingInputEl;
+        if (!input || !mobileRow) return;
+        const notice = document.getElementById('mzyNotice');
+        const feedback = document.getElementById(mobileRow.dataset.feedback);
+        const header = feedback?.querySelector('.val-header');
+        const error = validationState.errors?.[0];
+        const msg = input.id === 'wordInput' && error && validationState.word === normalizeWord(input.value)
+          ? error.text : (header || feedback)?.textContent.trim().replace(/\s+/g,' ');
+        const text = msg || (state.mode === 'classic' ? '輸入詞語，亮綠色的注音已使用。' : '輸入詞語後點出招。');
+        if (notice.textContent !== text) notice.textContent = text;
+      }
+
+      function releaseMobileRow() {
+        if (!mobileRow) return;
+        clearTimeout(keyboardCloseTimer);
+        keyboardWidth = 0;
+        mobileFeedback.disconnect();
+        mobileRow.classList.remove('mobile-answer-row');
+        for (const key of ['left','top','width','height']) mobileRow.style.removeProperty(key);
+        delete mobileRow.dataset.feedback;
+        mobileRow = mobileTurn = null;
+        const origin = mobileOrigin;
+        mobileOrigin = null;
+        if (origin) requestAnimationFrame(() => {
+          if (!mobileRow) window.scrollTo({left:origin.x,top:origin.y,behavior:'instant'});
+        });
+      }
+
+      function positionMobileZhuyinBar() {
         const bar = document.getElementById('mobileZhuyinBar');
-        if (!bar || !bar.classList.contains('show')) return;
-        positionMobileZhuyinBar();
-        const barRect = bar.getBoundingClientRect();
-        const inpRect = mobileTypingInputEl.getBoundingClientRect();
+        if (!mobileRow || !bar.classList.contains('show')) return;
         const vv = window.visualViewport;
-        const visibleBottom = vv ? vv.height : window.innerHeight;
-        const desiredTopInViewport = barRect.height + 16;
-        const isTabletWide = window.innerWidth > 768;
-        if (isTabletWide) {
-          const coveredByBar = inpRect.top < barRect.bottom + 10;
-          const coveredByKb = inpRect.bottom > visibleBottom - 20;
-          if (!coveredByBar && !coveredByKb) return;
-        }
-        const delta = inpRect.top - desiredTopInViewport;
-        if (Math.abs(delta) > 10) {
-          window.scrollBy({ top: delta, behavior: 'smooth' });
-        }
+        const w = Math.floor(vv?.width || innerWidth);
+        const h = Math.floor(vv?.height || innerHeight);
+        const split = w >= 540 && (h < 320 || w > h * 1.45);
+        bar.style.setProperty('--row-limit',Math.max(50,h-60)+'px');
+        bar.classList.toggle('split',split);
+        bar.classList.toggle('tight',h < 310 || w < 355);
+        bar.classList.toggle('tiny',h < 145 || (!split && h < 240));
+        Object.assign(bar.style,{left:(vv?.offsetLeft || 0)+'px',top:(vv?.offsetTop || 0)+'px',
+          right:'auto',width:w+'px',height:h+'px'});
+        const slot = document.getElementById('mzySlot').getBoundingClientRect();
+        Object.assign(mobileRow.style,{left:slot.left+'px',top:slot.top+'px',width:slot.width+'px',height:slot.height+'px'});
+      }
+
+      function dockMobileRow() {
+        const input = mobileTypingInputEl;
+        if (mobileRow === input.parentElement) return;
+        releaseMobileRow();
+        mobileOrigin = {x:scrollX,y:scrollY};
+        mobileTurn = state.turn.roundNumber;
+        mobileRow = input.parentElement;
+        if (window.visualViewport) trackKeyboardVisibility();
+        mobileRow.classList.add('mobile-answer-row');
+        mobileRow.dataset.feedback = {wordInput:'validationPanel',rtBuzzerInput:'rtBuzzerFeedback',
+          rtInputRed:'rtFeedbackRed',rtInputBlue:'rtFeedbackBlue'}[input.id];
+        mobileFeedback.observe(document.getElementById(mobileRow.dataset.feedback),{childList:true,subtree:true,characterData:true});
+        updateMobileNotice();
       }
 
       function renderMobileZhuyinBar() {
         const bar = document.getElementById('mobileZhuyinBar');
         if (!bar) return;
 
+        if (mobileTypingInputEl && (mobileTypingInputEl.disabled || state.phase !== 'playing' ||
+            (state.mode === 'classic' && (state.turn.isTimedOut || (mobileRow && mobileTurn !== state.turn.roundNumber))) ||
+            document.querySelector('.modal-overlay.open, .countdown-overlay.open'))) {
+          mobileTypingInputEl.blur();
+          mobileTypingInputEl = null;
+        }
         const isMobileOrTablet = shouldUseFloatingZhuyinBar();
         const teamKey = resolveMobileTypingTeam(mobileTypingInputEl);
         const shouldShow = Boolean(
@@ -20659,6 +20807,7 @@
         );
 
         if (!shouldShow) {
+          releaseMobileRow();
           bar.classList.remove('show', 'is-red', 'is-blue');
           document.body.classList.remove('kb-typing-active');
           return;
@@ -20669,11 +20818,12 @@
         bar.classList.add('show');
         bar.classList.toggle('is-red', teamKey === 'red');
         bar.classList.toggle('is-blue', teamKey === 'blue');
+        dockMobileRow();
         document.body.classList.add('kb-typing-active');
 
         const teamPill = document.getElementById('mzyTeamPill');
         if (teamPill) {
-          teamPill.textContent = `${teamKey === 'red' ? '🔴' : '🔵'} ${team.name}可用注音`;
+          teamPill.textContent = `${teamKey === 'red' ? '🔴' : '🔵'} ${team.name}`;
         }
 
         const statPill = document.getElementById('mzyStatPill');
@@ -20681,7 +20831,7 @@
           if (isRt) {
             if (state.realtime.playType === 'buzzer' && state.realtime.buzzer.lockedTeam === teamKey) {
               const sec = Math.max(0, Math.ceil((state.realtime.buzzer.remainingMs || 0) / 1000));
-              statPill.textContent = `⏱ ${sec}s`;
+              statPill.textContent = `⏱ ${sec}s · ${state.teams.red.hp} : ${state.teams.blue.hp}`;
               statPill.classList.toggle('is-danger', sec <= 3);
             } else {
               statPill.textContent = `❤️ ${state.teams.red.hp} : ${state.teams.blue.hp} 💙`;
@@ -20689,7 +20839,7 @@
             }
           } else {
             const rem = state.turn.timerRemaining;
-            statPill.textContent = state.turn.isTimedOut ? '⏰ 超時' : `⏱ ${rem}s`;
+            statPill.textContent = state.turn.isTimedOut ? '⏰ 超時' : `⏱ ${rem}s · 紅 ${state.teams.red.score} : ${state.teams.blue.score} 藍`;
             statPill.classList.toggle('is-danger', rem <= 5 || state.turn.isTimedOut);
           }
         }
@@ -20743,12 +20893,13 @@
 
             const rowHtml = [
               `<div class="mzy-row"><span class="mzy-row-label lbl-i">聲</span><div class="mzy-tiles">${renderTiles(team.zhuyin.initials, 't-i') || '<span style="font-size:0.74rem;color:var(--ink-muted);">無</span>'}</div></div>`,
-              `<div class="mzy-row"><span class="mzy-row-label lbl-m">介</span><div class="mzy-tiles" style="flex:0 1 auto;">${renderTiles(team.zhuyin.medials, 't-m') || '<span style="font-size:0.74rem;color:var(--ink-muted);">無</span>'}</div><span class="mzy-row-label lbl-f" style="margin-left:4px;">韻</span><div class="mzy-tiles">${renderTiles(team.zhuyin.finals, 't-f') || '<span style="font-size:0.74rem;color:var(--ink-muted);">無</span>'}</div></div>`
+              `<div class="mzy-row"><span class="mzy-row-label lbl-m">介</span><div class="mzy-tiles">${renderTiles(team.zhuyin.medials, 't-m') || '<span style="font-size:0.74rem;color:var(--ink-muted);">無</span>'}</div></div><div class="mzy-row"><span class="mzy-row-label lbl-f">韻</span><div class="mzy-tiles">${renderTiles(team.zhuyin.finals, 't-f') || '<span style="font-size:0.74rem;color:var(--ink-muted);">無</span>'}</div></div>`
             ];
             rowsEl.innerHTML = rowHtml.join('');
           }
         }
 
+        if (rowsEl && debuffPill && !debuffPill.isConnected) rowsEl.append(debuffPill);
         positionMobileZhuyinBar();
         syncLiveZhuyinHighlight(teamKey);
       }
@@ -20761,8 +20912,7 @@
           if (!shouldUseFloatingZhuyinBar()) return;
           mobileTypingInputEl = el;
           renderMobileZhuyinBar();
-          setTimeout(alignInputBelowMobileBar, 140);
-          setTimeout(alignInputBelowMobileBar, 360);
+          requestAnimationFrame(positionMobileZhuyinBar);
         });
         el.addEventListener('blur', () => {
           if (mobileBlurTimer) clearTimeout(mobileBlurTimer);
@@ -20797,13 +20947,14 @@
             if (!mobileTypingInputEl && active && FLOATING_ZHUYIN_INPUT_IDS.includes(active.id) && shouldUseFloatingZhuyinBar()) {
               mobileTypingInputEl = active;
               renderMobileZhuyinBar();
-              alignInputBelowMobileBar();
+
               return;
             }
             positionMobileZhuyinBar();
           });
         };
         window.visualViewport.addEventListener('resize', onVvChange);
+        window.visualViewport.addEventListener('resize', trackKeyboardVisibility);
         window.visualViewport.addEventListener('scroll', onVvChange);
       }
       window.addEventListener('resize', () => {
@@ -20813,6 +20964,15 @@
         } else if (mobileTypingInputEl) {
           renderMobileZhuyinBar();
         }
+      });
+
+      window.addEventListener('orientationchange', () => {
+        clearTimeout(keyboardCloseTimer);
+        keyboardWidth = 0;
+        requestAnimationFrame(positionMobileZhuyinBar);
+      });
+      document.addEventListener('mousedown', e => {
+        if (mobileRow && e.target.closest('.mobile-answer-row button')) e.preventDefault();
       });
 
       // Boot: check ?room= invite link first (with saved team restore for reload), otherwise check saved game
