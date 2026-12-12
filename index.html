@@ -20241,7 +20241,7 @@
           if (Array.isArray(checks)) {
             checks.forEach(item => {
               if (!item || !item.pron) return;
-              const syms = stripTone(item.pron).match(/[ㄅ-ㄩ]/g);
+              const syms = String(item.pron).match(/[ㄅ-ㄩ]/g);
               if (syms) syms.forEach(markSymbol);
             });
           }
