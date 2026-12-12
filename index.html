@@ -7395,9 +7395,10 @@
         <!-- Collapsible Host Manual Override Controls (Streamlined 3-button backup) -->
         <details id="hostManualDetails" class="host-manual-details">
           <summary class="host-manual-summary">
-            <span>🎙️ 主持人手動介入（備用）</span>
+            <span>🎙️ 特殊詞人工審查（主持人開啟）</span>
             <span class="host-manual-hint">強制通過／手動判分</span>
           </summary>
+          <div id="manualOverrideSlot"></div>
           <div id="judgeNormalGroup" class="judge-stack">
             <button id="btnPassNormal" class="judge-btn normal-pass" type="button">
               <span>✅ 強制一般通過</span>
@@ -9233,7 +9234,7 @@
         hostProxyOverride: false,// Host emergency proxy toggle: unlocks both teams' cards & inputs
         clientTeam: null,        // 'red' | 'blue' | 'spectator' | null
         roomCode: '',
-        clientId: `cli_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        clientId: (() => { try { const key='zhuyin_controller_id'; let id=sessionStorage.getItem(key); if(!id){id=crypto.randomUUID();sessionStorage.setItem(key,id)} return id; } catch (_) {return `cli_${Date.now()}_${Math.random()}`;} })(),
         peer: null,
         peerReady: false,
         conns: new Map(),        // peerId -> DataConnection (host side)
@@ -9315,12 +9316,12 @@
         };
       }
 
-      function createTeamObj(name) {
+      function createTeamObj(name, initialHp = 10) {
         return {
           name,
           score: 0,
-          hp: 10,
-          maxHp: 10,
+          hp: initialHp,
+          maxHp: initialHp,
           zhuyin: { initials: [], medials: [], finals: [] },
           cards: [],          // [{ uid, type }]
           mustBeFourChars: false,
@@ -10872,6 +10873,7 @@
           btn.addEventListener('click', () => {
             const cid = btn.getAttribute('data-demo-card');
             if (!cid) return;
+        if (msg.type === 'PING') { broadcastOnlineMsg({type:'PONG',targetClientId:cid}); return; }
             if (rgDemoCurrentCard === cid && theater && theater.classList.contains('show')) {
               playCardDemoAnimation(cid, true, prefix, modeOverride);
               return;
@@ -12372,6 +12374,7 @@
       }
 
       function scheduleWordValidation(immediate = false) {
+        if (classicAutoJudgeInFlight) return;
         if (validationDebounce) {
           clearTimeout(validationDebounce);
           validationDebounce = null;
@@ -12582,6 +12585,11 @@
         }
         const seq = ++validationSeq;
         classicAutoJudgeInFlight = true;
+        const judgingState = state;
+        const resumeClock = state.turn.timerRunning;
+        stopTimer();
+        renderValidationUI();
+        if (isOnlineHost()) broadcastOnlineState();
 
         const emitReject = (errorsList) => {
           const summary = errorsList.slice(0, 2).map(e => e.text).join('；');
@@ -12710,11 +12718,16 @@
           } else if (validationState.bibleStatus === 'found') {
             category = 'bible';
           }
+          if (inp) inp.value = norm;
           handlePass(category);
         } catch (err) {
           console.error('Classic auto-judge error:', err);
+          emitReject([{text:'審查暫時失敗，請再送出一次。'}]);
+        } finally {
           classicAutoJudgeInFlight = false;
           renderValidationUI();
+          if (state === judgingState && state.phase === 'playing' && state.turn.roundNumber === targetRound && resumeClock && !state.turn.timerRunning) startTimer();
+          if (isOnlineHost()) broadcastOnlineState();
         }
       }
 
@@ -15693,7 +15706,7 @@
         const cdTotalMs = (state.realtime.cooldownDurationSec || 5) * 1000;
         const inCooldown = team.cooldownMs > 0;
         const localSide = getLocalOnlineSide();
-        const canControlTeam = (localSide === 'both' || localSide === teamKey);
+        const canControlTeam = (!isOnlineClient() || onlineSession.connectedToHost) && (localSide === 'both' || localSide === teamKey);
         const locked = !canControlTeam || state.phase !== 'playing' || state.realtime.paused || inCooldown || rtAttackInFlight[teamKey];
 
         if (inp) inp.disabled = !canControlTeam || state.phase !== 'playing' || state.realtime.paused || inCooldown;
@@ -15910,7 +15923,7 @@
           const t = state.teams[k];
           if (t.cooldownMs > 0) {
             const prevTenth = Math.ceil(t.cooldownMs / 100);
-            t.cooldownMs = Math.max(0, t.cooldownMs - dt);
+            t.cooldownMs = Math.max(clientMode ? 1 : 0, t.cooldownMs - dt);
             const nextTenth = Math.ceil(t.cooldownMs / 100);
             if (!isBuzzer) renderRealtimeTeamControls(k);
             const cap = k === 'red' ? 'Red' : 'Blue';
@@ -16076,6 +16089,7 @@
         const norm = normalizeWord(rawWord);
         if (!norm) return;
 
+        const attackState = state;
         const cap = teamKey === 'red' ? 'Red' : 'Blue';
         sound.ensureContext();
         rtAttackInFlight[teamKey] = true;
@@ -16150,6 +16164,10 @@
             }));
           }
 
+          while (state === attackState && state.phase === 'playing' && state.realtime.paused) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+          }
+          if (state !== attackState) return;
           if (state.phase !== 'playing' || state.mode !== 'realtime') {
             rtAttackInFlight[teamKey] = false;
             return;
@@ -16545,6 +16563,7 @@
         if (state.mode === 'classic') {
           payload.classicWord = document.getElementById('wordInput')?.value || '';
           payload.classicVal = validationState;
+          payload.classicJudging = classicAutoJudgeInFlight;
         } else {
           payload.inFlight = { red: Boolean(rtAttackInFlight.red), blue: Boolean(rtAttackInFlight.blue) };
         }
@@ -17012,7 +17031,10 @@
       function hostHandleClientMessage(msg, senderId) {
         if (!isOnlineHost() || !msg || !msg.type) return;
         if (isDuplicateOnlineMsg(msg)) return;
-        const cid = msg.clientId || msg._fromClient || senderId || 'remote';
+        const cid = msg.type === 'JOIN' ? (msg.clientId || msg._fromClient || senderId) :
+          (onlineSession.peerToClient.get(senderId) || (senderId === msg._fromClient ? senderId : null));
+        if (!cid) return;
+        if (msg.type === 'PING') { broadcastOnlineMsg({type:'PONG',targetClientId:cid}); return; }
 
         if (msg.type === 'JOIN') {
           const refState = onlineSession.pendingHostState || state;
@@ -17020,6 +17042,22 @@
             onlineSession.peerToClient.set(senderId, cid);
           }
 
+          // An occupied seat stays reserved for its original controller across reconnects.
+          const requested = msg.team === 'blue' ? 'blue' : 'red';
+          const assigned = onlineSession.slots[requested] === 'host' ? oppositeTeam(requested) : requested;
+          const occupant = onlineSession.slots[assigned];
+          if (msg.team !== 'spectator' && occupant && occupant !== cid) {
+            msg = {...msg, team:'spectator'};
+            broadcastOnlineMsg({type:'TOAST', targetClientId:cid, text:'此隊已有主控裝置，已轉為觀眾。原裝置斷線後可重新連線。'});
+          }
+          if (msg.team !== 'spectator' && senderId !== cid) {
+            for (const [peerId, client] of onlineSession.peerToClient) {
+              if (client === cid && peerId !== senderId) {
+                onlineSession.peerToClient.delete(peerId);
+                onlineSession.conns.get(peerId)?.close();
+              }
+            }
+          }
           // Spectator join: never occupies Red or Blue slots
           if (msg.team === 'spectator') {
             ['red', 'blue'].forEach(tk => {
@@ -17112,6 +17150,8 @@
         // Spectators are strictly read-only for gameplay & team renaming
         if (onlineSession.spectators.has(cid) || msg.team === 'spectator') return;
 
+        if ((msg.team !== 'red' && msg.team !== 'blue') || onlineSession.slots[msg.team] !== cid) return;
+
         // #3 Lobby Custom Team Name (client can only rename their own assigned Red/Blue team)
         if (msg.type === 'RENAME_TEAM' && (msg.team === 'red' || msg.team === 'blue')) {
           if (onlineSession.slots[msg.team] !== cid) return;
@@ -17138,7 +17178,7 @@
         }
 
         if (msg.type === 'CLASSIC_WORD' && state.mode === 'classic' && state.phase === 'playing') {
-          if (msg.team !== state.turn.currentTeam || state.turn.isTimedOut) return;
+          if (msg.team !== state.turn.currentTeam || state.turn.isTimedOut || classicAutoJudgeInFlight) return;
           const incoming = String(msg.word || '').slice(0, 16);
           const inp = document.getElementById('wordInput');
           if (inp && inp.value !== incoming) {
@@ -17234,6 +17274,7 @@
             onlineSession.conns.set(conn.peer, conn);
             conn.on('data', (data) => hostHandleClientMessage(data, conn.peer));
             conn.on('close', () => {
+              if (onlineSession.conns.get(conn.peer) !== conn) return;
               onlineSession.conns.delete(conn.peer);
               const lostCid = onlineSession.peerToClient.get(conn.peer);
               onlineSession.peerToClient.delete(conn.peer);
@@ -17247,7 +17288,7 @@
                 const refState = onlineSession.pendingHostState || state;
                 ['red', 'blue'].forEach(tk => {
                   if (onlineSession.slots[tk] === lostCid) {
-                    onlineSession.slots[tk] = null;
+                    // Keep the controller reservation until this room closes.
                     showToast(`⚠️ 【${refState.teams[tk].name}】已斷線（可用原房號隨時重連）`);
                   }
                 });
@@ -17292,7 +17333,7 @@
         next.phase = 'playing';
         next.mode = prevMode;
         next.settings = {
-          targetScore: prevMode === 'classic' ? (prevSettings.targetScore ?? 10) : null,
+          targetScore: prevMode === 'classic' ? (prevSettings.targetScore ?? null) : null,
           turnDuration: prevSettings.turnDuration || 30,
           initialHp: prevSettings.initialHp || 10,
           supplyInterval: prevSettings.supplyInterval ?? 20,
@@ -17597,6 +17638,8 @@
       }
 
       function clientHandleHostMessage(msg) {
+        if (msg?._fromHost) lastHostMessageAt = Date.now();
+        if (msg?.targetClientId && msg.targetClientId !== onlineSession.clientId) return;
         if (!isOnlineClient() || !msg || !msg.type) return;
         if (isDuplicateOnlineMsg(msg)) return;
 
@@ -17821,6 +17864,7 @@
             }
           } else {
             stopRealtimeLoop();
+            onlineSession.classicSubmitInFlight = Boolean(msg.classicJudging);
             const nextTurnKey = `${state.mode}:${state.turn?.roundNumber}:${state.turn?.currentTeam}`;
             const turnChanged = nextTurnKey !== prevTurnKey;
             if (turnChanged || state.phase !== 'playing' || state.turn.isTimedOut) {
@@ -17927,6 +17971,7 @@
             if (!onlineSession.active || onlineSession.hostConn !== conn) return;
             onlineSession.connectedToHost = false;
             onlineSession.hostConn = null;
+            renderAll();
             showToast('⚠️ 連線中斷，正在嘗試自動重連房主...');
             scheduleClientReconnect();
           });
@@ -19266,7 +19311,7 @@
         const isFinished = state.phase === 'finished';
         const isClient = isOnlineClient();
         const isWaitModalOpen = Boolean(document.getElementById('onlineWaitModal')?.classList.contains('open'));
-        const isClientMyTurn = isClient && !isFinished && !isWaitModalOpen && curTeamKey === onlineSession.clientTeam && !state.turn.isTimedOut;
+        const isClientMyTurn = isClient && onlineSession.connectedToHost && !isFinished && !isWaitModalOpen && curTeamKey === onlineSession.clientTeam && !state.turn.isTimedOut;
 
         const banner = document.getElementById('turnBanner');
         if (isFinished) {
@@ -19356,6 +19401,8 @@
         const idiomBtnLabel = document.getElementById('btnPassIdiomLabel');
         const consoleEl = document.getElementById('hostConsole');
 
+        const manualSlot = document.getElementById('manualOverrideSlot');
+        if (manualSlot) manualSlot.innerHTML = '';
         const raw = inputEl.value;
         const norm = normalizeWord(raw);
         const charLen = Array.from(norm).length;
@@ -19365,7 +19412,7 @@
         const curTeam = state.teams[state.turn.currentTeam];
         const v = validationState;
         const isClient = isOnlineClient();
-        const isClientMyTurn = isClient && state.phase === 'playing' && state.turn.currentTeam === onlineSession.clientTeam && !state.turn.isTimedOut;
+        const isClientMyTurn = isClient && onlineSession.connectedToHost && state.phase === 'playing' && state.turn.currentTeam === onlineSession.clientTeam && !state.turn.isTimedOut;
         const isHintedWord = Boolean(norm && v.word === norm && v.hintedMatch);
         const passAllowed = canPassCurrentWord();
         const idiomPassAllowed = canPassIdiomWord();
@@ -19391,9 +19438,11 @@
         document.getElementById('btnFailNormal').disabled = (state.phase !== 'playing');
         const checkBtnEl = document.getElementById('btnCheckWordNow');
         if (checkBtnEl) {
-          checkBtnEl.textContent = (!isClient && classicAutoJudgeInFlight) ? '⏳ 審查中...' : '🚀 送出審查';
+          const judging = isClient ? onlineSession.classicSubmitInFlight : classicAutoJudgeInFlight;
+          inputEl.readOnly = judging;
+          checkBtnEl.textContent = judging ? '⏳ 審查中...' : '🚀 送出審查';
           checkBtnEl.disabled = isClient
-            ? (!isClientMyTurn || !norm)
+            ? (!isClientMyTurn || !norm || onlineSession.classicSubmitInFlight)
             : ((state.phase !== 'playing') || state.turn.isTimedOut || classicAutoJudgeInFlight || !norm);
         }
 
@@ -19519,7 +19568,7 @@
             ? `⛔ 這個詞不能過關（${hardLockReasons.join('、')}），請換一個詞重打！`
             : '⛔ 這個詞不能過關，請換一個詞重打！';
 
-          const overrideHtml = (!hasHardLock && !isClient)
+          const overrideHtml = (!hasHardLock && !isClient && document.getElementById('hostManualDetails').open)
             ? `<label class="override-row">
                  <input id="chkHostOverride" type="checkbox" ${v.hostOverride ? 'checked' : ''} />
                  <span>🔓 主持人特例放行（勾選後可按「送出審查」或展開手動介入判定）</span>
@@ -19538,8 +19587,8 @@
             ${defHtml}
             ${bibleHtml}
             ${noticesHtml}
-            ${overrideHtml}
           `;
+          if (manualSlot) manualSlot.innerHTML = overrideHtml;
 
           const chk = document.getElementById('chkHostOverride');
           if (chk) {
@@ -20040,6 +20089,7 @@
       function sendClassicWordFromClient(immediate = false) {
         if (!isOnlineClient() || state.mode !== 'classic' || state.phase !== 'playing') return;
         if (state.turn.currentTeam !== onlineSession.clientTeam || state.turn.isTimedOut) return;
+        if (onlineSession.classicSubmitInFlight) return;
         const val = document.getElementById('wordInput').value;
         if (immediate) {
           if (!normalizeWord(val)) {
@@ -20052,8 +20102,8 @@
           if (onlineSession.classicSubmitTimer) clearTimeout(onlineSession.classicSubmitTimer);
           onlineSession.classicSubmitTimer = setTimeout(() => {
             if (onlineSession.classicSubmitInFlight) {
-              onlineSession.classicSubmitInFlight = false;
-              renderCenterConsole();
+              sendOnlineMsg({type:'PING'});
+              showToast('系統仍在審查，請稍候。');
             }
           }, 4500);
         }
@@ -20080,8 +20130,13 @@
         }
       }
 
+      document.getElementById('hostManualDetails').addEventListener('toggle', () => {
+        if (!document.getElementById('hostManualDetails').open) validationState.hostOverride = false;
+        renderValidationUI();
+      });
       const classicWordInputEl = document.getElementById('wordInput');
       const onClassicWordLiveInput = () => {
+        if (classicAutoJudgeInFlight || onlineSession.classicSubmitInFlight) return;
         if (isOnlineClient() && state.mode === 'classic') {
           renderValidationUI();
           sendClassicWordFromClient(false);
@@ -21045,6 +21100,18 @@
       document.addEventListener('mousedown', e => {
         if (mobileRow && e.target.closest('.mobile-answer-row button')) e.preventDefault();
       });
+
+      let lastHostMessageAt = Date.now();
+      setInterval(() => {
+        if (!isOnlineClient() || !onlineSession.connectedToHost) { lastHostMessageAt = Date.now(); return; }
+        if (Date.now() - lastHostMessageAt > 9000) {
+          onlineSession.connectedToHost = false;
+          onlineSession.hostConn?.close();
+          renderAll();
+          scheduleClientReconnect();
+          showToast('與房主連線中斷，正在重連。請保留此頁面。');
+        } else sendOnlineMsg({type:'PING'});
+      }, 2000);
 
       // Boot: check ?room= invite link first (with saved team restore for reload), otherwise check saved game
       const urlParams = new URLSearchParams(location.search);
