@@ -3690,6 +3690,20 @@
       box-shadow: 0 4px 14px rgba(234, 88, 12, 0.52), 0 0 0 2px rgba(254, 240, 138, 0.9);
     }
 
+    .combo-spark {
+      position:fixed; z-index:72; pointer-events:none; width:0; height:0;
+    }
+    .combo-spark i {
+      position:absolute; inset:-5px auto auto -5px; width:10px; height:10px;
+      clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);
+      animation:comboSparkFly .62s ease-out both;
+    }
+    @keyframes comboSparkFly {
+      from { opacity:0; transform:scale(.2); }
+      24% { opacity:1; }
+      to { opacity:0; transform:translate(var(--dx),var(--dy)) rotate(135deg) scale(1.45); }
+    }
+
     @keyframes rtComboPop {
       0% { transform: scale(0.55); opacity: 0; }
       65% { transform: scale(1.16); opacity: 1; }
@@ -8609,11 +8623,16 @@
             this.playBell(987.77 * Math.min(1.5, pitchMult), 0.055, 0.12 + Math.min(0.08, comboSteps * 0.015), 0.24, 0.24);
           }
 
-          // Extra sparkling combo riser chime from 2-hit combo onward
-          if (comboSteps >= 1) {
-            const base = 783.99 * Math.pow(2, Math.min(9, comboSteps - 1) / 12);
-            this.playBell(base, 0.11, 0.14, 0.28, 0.32);
-            this.playBell(base * 1.25, 0.16, 0.16, 0.34, 0.36);
+          // A short C-major run grows in length without increasing peak gain.
+          if (comboSteps > 0) {
+            const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+            const length = Math.min(comboSteps + 1, notes.length);
+            const gap = length >= 4 ? 0.048 : 0.064;
+            for (let i = 0; i < length; i++) {
+              const end = i === length - 1;
+              this.playBell(notes[i], 0.10 + i * gap, end ? 0.14 : 0.09, end ? 0.32 : 0.14, 0.24);
+            }
+            if (comboSteps >= 3) this.playMarimba(392, 0.1, 0.11, 0.20, 0.12);
           }
         }
 
@@ -10435,7 +10454,8 @@
         const slide3Points = isRt
           ? [
               { icon: '🚫', text: '<strong>不能重複、不能疊字</strong>，也不能用到手牌沒有或被 ❄️ 冰住的注音。' },
-              { icon: '⏳', text: `<strong>打錯詞${isOnline ? '' : '、放棄或搶答超時'}會被罰停 5 秒！</strong>不會扣血，但 5 秒內不能攻擊，小心對手偷襲！` },
+              { icon: '⏳', text: `<strong>打錯詞${isOnline ? '' : '、放棄或搶答超時'}會被罰停 5 秒！</strong>不扣血，但會中斷自己的連擊。` },
+              { icon: '🔥', text: '<strong>連續命中 2 次</strong>就會出現連擊特效。對手命中會中斷連擊，等待或用卡不會。連擊不增加傷害。' },
               { icon: '📦', text: supplySec > 0
                 ? `<strong>卡關小幫手</strong>：如果 <strong>${supplySec} 秒</strong>內兩邊都沒打中，系統會各送 <strong>1 個新注音</strong>幫大家加油！`
                 : '<strong>本場沒有卡關補給</strong>：要靠打中詞語或功能卡來拿新注音喔！' }
@@ -12805,6 +12825,15 @@
         return { stampLabel, errorCode: code, failSyms };
       }
 
+      // Only the attacking team's own miss breaks its run.
+      function breakOwnCombo(teamKey) {
+        const rt = state.realtime;
+        if (rt.comboTeam !== teamKey) return;
+        rt.comboTeam = null;
+        rt.comboCount = 0;
+        renderRealtimeHud();
+      }
+
       function recordRealtimeEvent(evt) {
         if (!state.realtime || state.mode !== 'realtime' || isOnlineClient()) return;
         if (!Array.isArray(state.realtime.events)) state.realtime.events = [];
@@ -13076,7 +13105,12 @@
         let curStreakTeam = null;
         let curStreakHits = [];
         const maxStreakByTeam = { red: 0, blue: 0 };
-        attacks.forEach(ev => {
+        events.forEach(ev => {
+          if (ev.kind === 'fail' && ev.team === curStreakTeam) {
+            curStreakTeam = null;
+            curStreakHits = [];
+          }
+          if (ev.kind !== 'attack') return;
           if (ev.team === curStreakTeam) {
             curStreakHits.push(ev);
           } else {
@@ -13086,11 +13120,12 @@
           if (curStreakHits.length > maxStreakByTeam[ev.team]) {
             maxStreakByTeam[ev.team] = curStreakHits.length;
           }
-          if (ev !== climaxEvent && curStreakHits.length >= 2 && curStreakHits.length >= bestStreak.len) {
+          if (curStreakHits.length >= 2 && curStreakHits.length >= bestStreak.len) {
             bestStreak = {
               len: curStreakHits.length,
               team: ev.team,
-              hits: curStreakHits.slice(-3)
+              // Reserve the final blow for its own clip, but include it in the total.
+              hits: ev === climaxEvent ? curStreakHits.slice(-4, -1) : curStreakHits.slice(-3)
             };
           }
         });
@@ -13099,6 +13134,7 @@
             const p = resolveEventHpPair(h, maxHp);
             return {
               word: h.word || '',
+              combo: h.comboCount || 1,
               damage: h.damage || 1,
               category: h.category || 'normal',
               tMs: h.tMs || 0,
@@ -13198,7 +13234,7 @@
             hpBefore: pair.hpBefore,
             hpAfter: pair.hpAfter,
             theme: climaxEvent.category === 'bible' ? 'bible' : 'ko',
-            beatPill: climaxEvent.isKo ? '💥 壓軸 K.O.' : '🔥 致勝一擊',
+            beatPill: (climaxEvent.isKo ? '💥 壓軸 K.O.' : '🔥 致勝一擊') + (climaxEvent.comboCount >= 2 ? ` · ${climaxEvent.comboCount} 連擊` : ''),
             team: wTeam,
             target: climaxEvent.target || oppositeTeam(wTeam),
             word: climaxEvent.word || '',
@@ -14236,18 +14272,18 @@
                   void card.offsetWidth;
                   card.classList.add('is-impact-shake');
                 }
-                if (defTxt) defTxt.innerHTML = `<span style="color:#fca5a5;">-${h.damage} 血 (${idx + 1}連擊!)</span>`;
+                if (defTxt) defTxt.innerHTML = `<span style="color:#fca5a5;">-${h.damage} 血 (${(h.combo || idx + 1)}連擊!)</span>`;
                 if (cap) {
                   cap.classList.add('is-hit-flash');
-                  cap.textContent = `⚡ ${idx + 1} 連擊！【${tName(actor)}】「${h.word}」再扣 ${h.damage} 血！`;
+                  cap.textContent = `⚡ ${(h.combo || idx + 1)} 連擊！【${tName(actor)}】「${h.word}」再扣 ${h.damage} 血！`;
                 }
                 if (log) {
                   const chip = document.createElement('span');
                   chip.className = 'hl-streak-chip';
-                  chip.textContent = `${idx + 1}.「${h.word}」-${h.damage}`;
+                  chip.textContent = `${(h.combo || idx + 1)}.「${h.word}」-${h.damage}`;
                   log.appendChild(chip);
                 }
-                sound.playHit(h.damage >= 3, idx + 1);
+                sound.playHit(h.damage >= 3, (h.combo || idx + 1));
                 setHighlightHudHp(reel, h.hpAfter.red, h.hpAfter.blue, {
                   hurtTeam: target,
                   floatText: h.damage >= 3 ? `-${h.damage} 🔥` : `-${h.damage}`,
@@ -14736,7 +14772,35 @@
         }
       }
 
-      function spawnHpFloat(teamKey, text, type = 'hit', fromRemote = false) {
+      function showComboSpark(teamKey, count) {
+        if (count < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const mobile = document.getElementById('mobileZhuyinBar').classList.contains('show');
+        const target = document.getElementById(mobile ? 'mzyStatPill' : teamKey === 'red' ? 'rtHpSideRed' : 'rtHpSideBlue');
+        if (!target) return;
+        const box = target.getBoundingClientRect();
+        if (!box.width) return;
+        const burst = document.createElement('div');
+        burst.className = 'combo-spark';
+        burst.setAttribute('aria-hidden', 'true');
+        burst.style.left = (box.left + box.width / 2) + 'px';
+        burst.style.top = (box.top + box.height / 2) + 'px';
+        const total = Math.min(16, 4 + 2 * count);
+        const radius = mobile ? 34 : Math.min(92, 36 + count * 8);
+        for (let i = 0; i < total; i++) {
+          const a = 2 * Math.PI * i / total;
+          const bit = document.createElement('i');
+          bit.style.setProperty('--dx', Math.cos(a) * radius * 1.4 + 'px');
+          bit.style.setProperty('--dy', Math.sin(a) * radius + 'px');
+          bit.style.background = i % 2 ? (teamKey === 'red' ? '#fb7185' : '#60a5fa') : '#fbbf24';
+          bit.style.animationDelay = (i % 3) * 35 + 'ms';
+          burst.appendChild(bit);
+        }
+        document.body.appendChild(burst);
+        setTimeout(() => burst.remove(), 800);
+      }
+
+      function spawnHpFloat(teamKey, text, type = 'hit', fromRemote = false, combo = 1) {
+        if (type === 'hit' || type === 'crit') showComboSpark(oppositeTeam(teamKey), combo);
         const cap = teamKey === 'red' ? 'Red' : 'Blue';
         const layer = document.getElementById(`rtFloat${cap}`);
         const sideEl = document.getElementById(`rtHpSide${cap}`);
@@ -14757,7 +14821,7 @@
           triggerHaptic('heal', teamKey);
         }
         if (!fromRemote && isOnlineHost()) {
-          broadcastOnlineMsg({ type: 'FX', team: teamKey, text, fxType: type });
+          broadcastOnlineMsg({ type: 'FX', team: teamKey, text, fxType: type, combo });
         }
       }
 
@@ -15792,13 +15856,14 @@
         const cdSec = state.realtime.cooldownDurationSec || 5;
         team.cooldownMs = cdSec * 1000;
         team.stats.fail += 1;
+        breakOwnCombo(teamKey);
         recordRealtimeEvent({
           kind: 'fail',
           team: teamKey,
           word: '',
           reason: reasonText,
-          stampLabel: '⏰ 搶答超時！',
-          errorCode: 'timeout',
+          stampLabel: reasonText.includes('放棄') ? '🏳️ 主動放棄' : '⏰ 搶答超時！',
+          errorCode: reasonText.includes('放棄') ? 'forfeit' : 'timeout',
           cooldownSec: cdSec,
           redHpBefore: state.teams.red.hp,
           blueHpBefore: state.teams.blue.hp
@@ -16022,6 +16087,7 @@
           const cdSec = state.realtime.cooldownDurationSec || 5;
           team.cooldownMs = cdSec * 1000;
           team.stats.fail += 1;
+          breakOwnCombo(teamKey);
           const msg = errorsList.map(e => e.text).join('；');
           const failMeta = deriveReplayFailMeta(errorsList, charChecksRef, team);
           recordRealtimeEvent({
@@ -16167,7 +16233,7 @@
             bibleRef: isBible ? (finalOutcome.bibleRef || '') : ''
           });
           const comboFloatTag = activeComboCount >= 2 ? ` · ${activeComboCount}連擊` : '';
-          spawnHpFloat(enemyKey, damage >= 3 ? `-${damage} 🔥${comboFloatTag}` : `-${damage}${comboFloatTag}`, damage >= 3 ? 'crit' : 'hit');
+          spawnHpFloat(enemyKey, damage >= 3 ? `-${damage} 🔥${comboFloatTag}` : `-${damage}${comboFloatTag}`, damage >= 3 ? 'crit' : 'hit', false, activeComboCount);
           sound.playHit(damage >= 3, activeComboCount);
           emitOnlineVfx({
             kind: 'word_hit',
@@ -17687,9 +17753,9 @@
         }
 
         if (msg.type === 'FX') {
-          spawnHpFloat(msg.team, msg.text, msg.fxType || 'hit', true);
+          spawnHpFloat(msg.team, msg.text, msg.fxType || 'hit', true, msg.combo || 1);
           if (msg.fxType === 'heal') sound.playHeal();
-          else sound.playHit(msg.fxType === 'crit', state.realtime ? (state.realtime.comboCount || 1) : 1);
+          else sound.playHit(msg.fxType === 'crit', msg.combo || 1);
           return;
         }
 
@@ -20842,6 +20908,11 @@
             statPill.textContent = state.turn.isTimedOut ? '⏰ 超時' : `⏱ ${rem}s · 紅 ${state.teams.red.score} : ${state.teams.blue.score} 藍`;
             statPill.classList.toggle('is-danger', rem <= 5 || state.turn.isTimedOut);
           }
+        }
+
+        if (isRt && statPill && state.realtime.comboCount >= 2) {
+          const owner = state.realtime.comboTeam === 'red' ? '紅' : '藍';
+          statPill.textContent += ` · ${owner}×${state.realtime.comboCount}`;
         }
 
         const debuffPill = document.getElementById('mzyDebuffPill');
