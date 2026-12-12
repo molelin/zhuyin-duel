@@ -6836,6 +6836,10 @@
       display: inline-flex;
       animation: midQrPopIn 0.2s ease-out both;
     }
+    .seat-claims { display:flex; gap:6px; justify-content:center; }
+    .seat-claims:empty { display:none; }
+    .seat-claims button { padding:8px 12px; min-height:44px; border-radius:16px; background:#1e293b; color:white; font-weight:800; }
+    #spectatorCheerBar .seat-claims { position:absolute; bottom:calc(100% + 6px); left:0; right:0; }
     .cheer-team-toggle {
       display: inline-flex;
       background: var(--bg-subtle);
@@ -7220,6 +7224,7 @@
         <button id="btnFullscreen" class="tool-btn" type="button" title="切換全螢幕投影">
           ⛶ 全螢幕
         </button>
+        <button id="leaveMatch" class="tool-btn" type="button" style="display:none">離開房間</button>
         <button id="btnOpenSetup" class="tool-btn" type="button" title="開局設定或重新開始">
           ⚙️ 新對戰
         </button>
@@ -7838,6 +7843,7 @@
       </div>
 
       <div class="cta-row">
+        <div class="seat-claims" id="lobbyClaims"></div>
         <button id="btnCancelOnlineLobby" class="secondary-cta" type="button">離開房間</button>
         <button id="btnHostLaunchOnline" class="primary-cta" type="button">⚔️ 開始連線對戰！</button>
       </div>
@@ -8017,6 +8023,7 @@
 
   <!-- ================= SPECTATOR CHEER BAR (#6) ================= -->
   <div id="spectatorCheerBar" class="spectator-cheer-bar" role="region" aria-label="觀眾應援列">
+    <div class="seat-claims" id="matchClaims"></div>
     <div class="cheer-team-toggle" role="group" aria-label="選擇應援隊伍">
       <button id="btnCheerTeamRed" class="cheer-team-btn is-red is-active" type="button">🔴 紅隊</button>
       <button id="btnCheerTeamBlue" class="cheer-team-btn is-blue" type="button">🔵 藍隊</button>
@@ -10896,7 +10903,6 @@
           btn.addEventListener('click', () => {
             const cid = btn.getAttribute('data-demo-card');
             if (!cid) return;
-        if (msg.type === 'PING') { broadcastOnlineMsg({type:'PONG',targetClientId:cid}); return; }
             if (rgDemoCurrentCard === cid && theater && theater.classList.contains('show')) {
               playCardDemoAnimation(cid, true, prefix, modeOverride);
               return;
@@ -16421,7 +16427,36 @@
         return peerJsLoadPromise;
       }
 
+      const clientSeen = new Map();
+      function publishSeats() {
+        updateOnlineLobbyUI();
+        renderHeader();
+        if (!onlineSession.pendingHostState) broadcastOnlineState();
+        else broadcastOnlineMsg({type:'SLOTS_UPDATE', spectatorCount:onlineSession.spectators.size,
+          slots:{red:!!onlineSession.slots.red,blue:!!onlineSession.slots.blue}});
+      }
+      function releaseSeat(cid) {
+        clientSeen.delete(cid);
+        onlineSession.hostCheerByClient.delete(cid);
+        onlineSession.spectators.delete(cid);
+        onlineSession.spectatorCount = onlineSession.spectators.size;
+        for (const team of ['red','blue']) {
+          if (onlineSession.slots[team] !== cid) continue;
+          onlineSession.slots[team] = null;
+          showToast((team === 'red' ? '紅隊' : '藍隊') + '主控已離線，可由觀眾接手或新裝置加入。');
+        }
+        publishSeats();
+      }
+      setInterval(() => {
+        if (!isOnlineHost()) return;
+        for (const [cid, seen] of clientSeen) {
+          if (Date.now() - seen >= 12000) releaseSeat(cid);
+        }
+      }, 1000);
+
       function teardownOnlineSession(notifyClientsClosed = false) {
+        clientSeen.clear();
+        document.querySelectorAll('.cheer-send-btn').forEach(btn => btn.disabled = false);
         if (notifyClientsClosed && onlineSession.active && onlineSession.role === 'host') {
           broadcastOnlineMsg({ type: 'ROOM_CLOSED' });
         }
@@ -17059,7 +17094,17 @@
         const cid = msg.type === 'JOIN' ? (msg.clientId || msg._fromClient || senderId) :
           (onlineSession.peerToClient.get(senderId) || (senderId === msg._fromClient ? senderId : null));
         if (!cid) return;
+        if (msg.type === 'LEAVE') {
+          if (clientSeen.has(cid)) releaseSeat(cid);
+          return;
+        }
+        if (msg.type !== 'JOIN' && !clientSeen.has(cid)) {
+          if (msg.type === 'PING') broadcastOnlineMsg({type:'REJOIN',targetClientId:cid});
+          return;
+        }
+        clientSeen.set(cid,Date.now());
         if (msg.type === 'PING') { broadcastOnlineMsg({type:'PONG',targetClientId:cid}); return; }
+
 
         if (msg.type === 'JOIN') {
           const refState = onlineSession.pendingHostState || state;
@@ -17067,7 +17112,12 @@
             onlineSession.peerToClient.set(senderId, cid);
           }
 
-          // An occupied seat stays reserved for its original controller across reconnects.
+          // A spectator may only claim a vacant seat, even if two requests race.
+          if (msg.claim && (!onlineSession.spectators.has(cid) || onlineSession.slots[msg.team])) {
+            broadcastOnlineMsg({type:'TOAST',targetClientId:cid,text:'這個位置已有人接手。'});
+            publishSeats();
+            return;
+          }
           const requested = msg.team === 'blue' ? 'blue' : 'red';
           const assigned = onlineSession.slots[requested] === 'host' ? oppositeTeam(requested) : requested;
           const occupant = onlineSession.slots[assigned];
@@ -17110,9 +17160,7 @@
               blueName: refState.teams.blue.name,
               started: hasStarted
             });
-            if (hasStarted) {
-              broadcastOnlineState();
-            }
+            publishSeats();
             return;
           }
 
@@ -17149,9 +17197,7 @@
             started: hasStarted
           };
           broadcastOnlineMsg(ack);
-          if (hasStarted) {
-            broadcastOnlineState();
-          }
+          publishSeats();
           return;
         }
 
@@ -17309,12 +17355,13 @@
               if (!stillActive) {
                 // Silent cleanup for spectators (never alarms players mid-game)
                 const wasSpectator = onlineSession.spectators.delete(lostCid);
+                if (wasSpectator) clientSeen.delete(lostCid);
                 onlineSession.spectatorCount = onlineSession.spectators.size;
                 const refState = onlineSession.pendingHostState || state;
                 ['red', 'blue'].forEach(tk => {
                   if (onlineSession.slots[tk] === lostCid) {
-                    // Keep the controller reservation until this room closes.
-                    showToast(`⚠️ 【${refState.teams[tk].name}】已斷線（可用原房號隨時重連）`);
+                    // Allow a brief reconnect before making the seat available.
+                    showToast(`⚠️ 【${refState.teams[tk].name}】已斷線，暫時保留主控，逾時開放接手`);
                   }
                 });
                 updateOnlineLobbyUI();
@@ -17668,6 +17715,10 @@
         if (!isOnlineClient() || !msg || !msg.type) return;
         if (isDuplicateOnlineMsg(msg)) return;
 
+        if (msg.type === 'REJOIN') {
+          sendOnlineMsg({type:'JOIN',team:onlineSession.clientTeam,clientId:onlineSession.clientId});
+          return;
+        }
         if (msg.type === 'JOIN_ACK') {
           onlineSession.connectedToHost = true;
           onlineSession.reconnecting = false;
@@ -19007,6 +19058,25 @@
         syncDangerVignette();
       }
 
+      function renderClaimButtons() {
+        const eligible = isOnlineClient() && onlineSession.connectedToHost && onlineSession.clientTeam === 'spectator';
+        const available = eligible ? ['red','blue'].filter(t => !onlineSession.slots[t]) : [];
+        for (const id of ['matchClaims','lobbyClaims']) {
+          const box = document.getElementById(id);
+          if (box.dataset.seats === available.join(',')) continue;
+          box.dataset.seats = available.join(',');
+          box.replaceChildren();
+          for (const team of available) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.seat = team;
+            btn.textContent = team === 'red' ? '🔴 接手紅隊' : '🔵 接手藍隊';
+            btn.onclick = () => sendOnlineMsg({type:'JOIN',team,claim:true,clientId:onlineSession.clientId});
+            box.append(btn);
+          }
+        }
+      }
+
       function renderSpectatorCheerBar() {
         const bar = document.getElementById('spectatorCheerBar');
         if (!bar) return;
@@ -19033,6 +19103,8 @@
       }
 
       function renderHeader() {
+        renderClaimButtons();
+        document.getElementById('leaveMatch').style.display = isOnlineClient() ? 'inline-flex' : 'none';
         const isRt = state.mode === 'realtime';
         const deckTotal = getActiveDeckRecipe().length;
         const deckRemain = Array.isArray(state.cardDeck) ? state.cardDeck.length : deckTotal;
@@ -19888,9 +19960,20 @@
       // Online Lobby controls
       document.getElementById('btnHostLaunchOnline').addEventListener('click', hostLaunchOnlineMatch);
       const leaveOnlineLobby = () => {
+        if (isOnlineClient()) {
+          sendOnlineMsg({type:'LEAVE'});
+          try { sessionStorage.removeItem(LAST_ONLINE_SESSION_KEY); } catch (_) {}
+          stopTimer();
+          stopRealtimeLoop();
+          clearOpeningCountdown();
+          closeAllActionModals();
+        }
         teardownOnlineSession(true);
         openModal('setupModal');
         renderAll();
+      };
+      document.getElementById('leaveMatch').onclick = () => {
+        if (isOnlineClient() && confirm('離開房間？其他人可立即接手，你也可以用原房號再加入。')) leaveOnlineLobby();
       };
       document.getElementById('btnCloseOnlineLobby').addEventListener('click', leaveOnlineLobby);
       document.getElementById('btnCancelOnlineLobby').addEventListener('click', leaveOnlineLobby);
