@@ -5273,9 +5273,7 @@
       }
       .rt-supply-wrap { flex: 1; }
       .rt-hp-hearts { display: none; }
-      .rt-hp-top { justify-content:flex-start; flex-wrap:wrap; gap:4px 12px; }
-      .rt-hp-top .rt-combo-badge { order:1; }
-      .rt-hp-name { font-size: 0.88rem; overflow-wrap:anywhere; }
+      .rt-hp-name { font-size: 0.88rem; }
       .rt-hp-num { font-size: 1rem; white-space:nowrap; }
       .rt-hp-track { height: 16px; }
       .arena[data-mode="realtime"] .team-red { order: 1; }
@@ -7650,7 +7648,7 @@
     #league.lgRt:not(.lgDone) .lgHud { padding:12px; background:white; border:2px solid var(--border-soft); border-radius:20px; margin-bottom:16px; box-shadow:var(--shadow-sm); }
     #league.lgRt #lgScores { margin:0; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); }
     #league.lgRt #lgScores section:not(.lgOut) { padding:0; box-shadow:none; border:0; border-radius:0; gap:6px; }
-    #league.lgRt #lgScores strong::before { content:""; display:inline-block; width:.8em; height:.8em; background:var(--side); border-radius:50%; margin-right:.35em; }
+    #league.lgRt #lgScores .hudName::before { content:""; display:inline-block; width:.8em; height:.8em; background:var(--side); border-radius:50%; margin-right:.35em; }
     #league.lgRt #lgScores b { font-variant-numeric:tabular-nums; white-space:nowrap; }
     #league.lgRt .rt-hp-track { flex:0 0 100%; height:18px; }
     #league.lgRt #lgStatus { display:flex; gap:10px; align-items:center; margin:12px 0 0; padding:7px 10px; background:#f5f3ed; color:var(--ink-primary); border:1px solid var(--border-soft); border-radius:14px; font-size:.9rem; }
@@ -7982,6 +7980,50 @@
     @media(prefers-reduced-motion:reduce) {
       .scoreClock.lastFive,.lgRing.lastFive b span,#timerCard.is-danger .timer-seconds {animation:none;}
     }
+    /* Keep health values and tracks independent of name length and streaks. */
+    #hudFullName {
+      margin:auto; max-width:85vw; overflow-wrap:anywhere;
+      background:var(--bg-surface); color:var(--ink-primary); font-weight:900;
+      padding:14px 22px; border:2px solid var(--border-soft); border-radius:16px; box-shadow:var(--shadow-md);
+    }
+    #league #lgScores button.hudName,.rt-hp-top button.rt-hp-name {
+      display:block; min-width:0; max-width:100%; padding:0; border:0; box-shadow:none;
+      background:transparent; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      font-weight:900; line-height:1.5; text-align:start;
+    }
+    #league #lgScores button.hudName { color:inherit; font-size:inherit; }
+    .is-red .rt-hp-name::before { content:"🔴 "; }
+    .rt-hp-side.is-blue .rt-hp-top button.rt-hp-name { display:flex; gap:.3em; justify-content:flex-end; }
+    .is-blue .rt-hp-name::after { content:"🔵"; }
+    #rtHudNameBlue {overflow:hidden; text-overflow:ellipsis;}
+    .rt-hp-side.is-blue button.rt-hp-name { text-align:right; }
+    .rt-hp-num { white-space:nowrap; }
+    #league.lgRt #lgScores section:not(.lgOut) {
+      display:grid; position:relative; grid-template-columns:minmax(0,1fr) auto;
+      align-content:start; align-items:center;
+    }
+    #lgScores .rt-hp-track,#lgScores [data-action] {grid-column:1/-1;}
+    #lgScores .rt-combo-badge {display:none;}
+    @media(max-width:960px) {
+      .rt-combo-badge.show {font-size:.76rem; line-height:1.4; padding:1px 8px;}
+      .rt-combo-badge.show span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+      .rt-combo-badge.show::before {content:"🔥 ×" attr(data-combo-val);}
+      #league.lgRt #lgScores section:not(.lgOut) {
+        grid-template-columns:minmax(0,1fr);
+        grid-template-rows:auto auto 16px 1.6rem; gap:2px; text-align:center;
+      }
+      #league #lgScores button.hudName {text-align:center;}
+      #league.lgRt #lgScores .rt-hp-track {height:16px;}
+      #lgScores .rt-combo-badge.show {display:inline-flex; grid-row:4; justify-self:center;}
+      #lgScores [data-action] {grid-row:5;}
+    }
+    @media(max-width:720px) {
+      .rt-hp-side {padding-bottom:1.75rem; gap:2px;}
+      .rt-hp-side .rt-hp-top {display:grid; grid-template-columns:minmax(0,1fr); gap:2px; text-align:center;}
+      .rt-hp-side .rt-hp-top button.rt-hp-name {text-align:center;}
+      .rt-hp-side.is-blue .rt-hp-top button.rt-hp-name {justify-content:center;}
+      .rt-hp-side .rt-combo-badge {position:absolute; bottom:2px; justify-self:center;}
+    }
   </style>
   <meta property="og:title" content="拼字對決｜注音對戰遊戲">
   <meta property="og:description" content="實體團康遊戲《拼字對決》網頁版，支援經典回合制與即時血量對戰、多機連線、純台灣教育部辭典與和合本聖經自動檢核、功能卡實戰特效與 5–10 秒精采回顧。">
@@ -7997,7 +8039,7 @@
   </dialog>
   <dialog class="room-dialog" id="roomHold" aria-labelledby="holdReason">
     <h2>對戰暫停</h2>
-    <strong id="holdReason"></strong><p id="holdHint"></p>
+    <strong id="holdReason" role="status"></strong><p id="holdHint"></p>
     <button id="holdManage">管理席位</button><button id="holdResume" class="room-primary">繼續對戰</button>
     <button id="holdLeave">離開房間</button>
   </dialog>
@@ -8011,6 +8053,7 @@
     </form>
   </dialog>
   <div id="root"></div>
+  <div id="hudFullName" popover="auto"></div>
   <main id="league" hidden></main>
   <div class="app-shell">
     <!-- Top Header & External Shortcuts -->
@@ -8063,7 +8106,7 @@
       <section id="rtBattleHud" class="rt-battle-hud" aria-label="即時對戰血量條">
         <div id="rtHpSideRed" class="rt-hp-side is-red">
           <div class="rt-hp-top">
-            <span id="rtHudNameRed" class="rt-hp-name">🔴 紅隊</span>
+            <button type="button" id="rtHudNameRed" class="rt-hp-name" popovertarget="hudFullName">紅隊</button>
             <span id="rtComboRed" class="rt-combo-badge" aria-live="polite"></span>
             <span id="rtHudHpRed" class="rt-hp-num">10 / 10</span>
           </div>
@@ -8091,7 +8134,7 @@
 
         <div id="rtHpSideBlue" class="rt-hp-side is-blue">
           <div class="rt-hp-top">
-            <span id="rtHudNameBlue" class="rt-hp-name">藍隊 🔵</span>
+            <button type="button" class="rt-hp-name" popovertarget="hudFullName"><span id="rtHudNameBlue">藍隊</span></button>
             <span id="rtComboBlue" class="rt-combo-badge" aria-live="polite"></span>
             <span id="rtHudHpBlue" class="rt-hp-num">10 / 10</span>
           </div>
@@ -16970,7 +17013,7 @@
             sideEl.classList.toggle('is-critical-danger', state.phase === 'playing' && hp > 0 && hp <= 2);
           }
           const nameEl = document.getElementById(`rtHudName${cap}`);
-          if (nameEl) nameEl.textContent = k === 'red' ? `🔴 ${t.name}` : `${t.name} 🔵`;
+          if (nameEl && nameEl.textContent!==t.name) nameEl.textContent=t.name;
           const numEl = document.getElementById(`rtHudHp${cap}`);
           if (numEl) numEl.textContent = `${hp} / ${maxHp}`;
           const fillEl = document.getElementById(`rtHpFill${cap}`);
@@ -16992,7 +17035,11 @@
             if (showCombo) {
               const changed = comboEl.dataset.comboVal !== String(cCount);
               comboEl.dataset.comboVal = String(cCount);
-              comboEl.textContent = nextLabel;
+              if (changed) {
+                const label=document.createElement('span');
+                label.textContent=nextLabel;
+                comboEl.replaceChildren(label);
+              }
               comboEl.classList.add('show');
               comboEl.classList.toggle('is-mega', cCount >= 4);
               if (changed) {
@@ -17840,9 +17887,9 @@
         else broadcastOnlineMsg({type:'SLOTS_UPDATE', spectatorCount:onlineSession.spectators.size,
           slots:{red:!!onlineSession.slots.red,blue:!!onlineSession.slots.blue}});
       }
-      function releaseSeat(cid) {
+      function releaseSeat(cid,manual=true) {
+        holdSeat(cid,manual);
         if ((onlineSession.pendingHostState || state).league) return leagueLeave(cid);
-        holdSeat(cid);
         room.sync.delete(cid);
         clientSeen.delete(cid);
         onlineSession.hostCheerByClient.delete(cid);
@@ -17859,8 +17906,8 @@
         if (!isOnlineHost()) return;
         for (const [cid, seen] of clientSeen) {
           const age = Date.now() - seen;
-          if (age >= 12000) releaseSeat(cid);
-          else if (age >= 6500 && !room.hold) holdSeat(cid);
+          if (age >= 12000) releaseSeat(cid,false);
+          else if (age >= 6500) holdSeat(cid);
         }
       }, 1000);
 
@@ -18034,7 +18081,7 @@
         if (!isOnlineHost()) return;
         const cleanState = { ...state, undoStack: [], cardDeck: Array(state.cardDeck.length).fill(null) };
         const payload = {
-          type: 'STATE', targetClientId, hold:room.hold, hostNow:Date.now(),
+          type: 'STATE', targetClientId, hold:room.hold, resumeIn:room.resumeIn, hostNow:Date.now(),
           revision:targetClientId ? room.revision : ++room.revision,
           state: cleanState,
           slots: { red: Boolean(onlineSession.slots.red), blue: Boolean(onlineSession.slots.blue) },
@@ -18469,9 +18516,10 @@
           return;
         }
         clientSeen.set(cid,Date.now());
+        if (msg.type==='PING') checkRecovery(cid);
         if ((onlineSession.pendingHostState || state).league) return leagueReceive(cid,msg,managed);
         if (msg.type==='PAIR_PICK') {
-          if (onlineSession.pendingHostState || state.phase!=='playing' || !['red','blue'].includes(msg.key) ||
+          if (room.hold || onlineSession.pendingHostState || state.phase!=='playing' || !['red','blue'].includes(msg.key) ||
               onlineSession.slots[msg.key]!==cid || !acceptAction(msg)) return;
           return pairPick(msg.action,msg.key,msg.id,msg.value);
         }
@@ -18582,6 +18630,7 @@
             started: hasStarted
           };
           broadcastOnlineMsg(ack);
+          checkRecovery(cid);
           publishSeats();
           return;
         }
@@ -18803,7 +18852,7 @@
               // Only free slot if no other active connection belongs to the same clientId
               const stillActive = Array.from(onlineSession.peerToClient.values()).includes(lostCid);
               if (!stillActive) {
-                if (!room.hold) holdSeat(lostCid);
+                holdSeat(lostCid);
                 // Silent cleanup for spectators (never alarms players mid-game)
                 const wasSpectator = onlineSession.spectators.delete(lostCid);
                 if (wasSpectator) clientSeen.delete(lostCid);
@@ -19412,6 +19461,7 @@
           if (!canApplySnapshot(msg)) return;
           room.revision = msg.revision;
           room.match = msg._match;
+          room.resumeIn=msg.resumeIn||0;
           room.hold = msg.hold || '';
           renderHold();
           const prevTurnKey = `${state.mode}:${state.turn?.roundNumber}:${state.turn?.currentTeam}`;
@@ -19694,10 +19744,12 @@
         labels: new Map(), nextLabel: 1, sync: new Map()
       };
       function resetRoom() {
+        clearRecovery();
         room.epoch = '';
         room.match = '';
         room.revision = 0;
         room.hold = '';
+        room.holdStarted=null;
         room.actions.clear();
         room.blocked.clear();
         room.labels.clear();
@@ -19726,24 +19778,96 @@
         return Object.keys(onlineSession.slots).find(key => onlineSession.slots[key] === cid) || 'spectator';
       }
 
-      function holdSeat(cid) {
-        if (state.league) return;
-        const seat = seatOf(cid);
-        if (!isOnlineHost() || onlineSession.pendingHostState || state.phase !== 'playing' || seat === 'spectator') return;
-        room.hold = (seat === 'red' ? '紅隊' : '藍隊') + '主控已離線或換席';
+      // Host-only identities stay out of snapshots. The match's own pause flag
+      // remains untouched, so clearing a connection hold can't undo a manual pause.
+      function clearRecovery() {
+        clearTimeout(room.recovery?.timer);
+        room.recovery=null;
+        room.resumeIn=0;
+      }
+      function syncHold() {
         renderHold();
+        scheduleSpelling();
         broadcastOnlineState();
+      }
+      function releaseHold() {
+        // Shift wall-clock deadlines only. League counters use the frozen match clock.
+        if (room.holdStarted!=null) syncPickTime(room.holdStarted);
+        room.holdStarted=null;
+        clearRecovery();
+        room.hold='';
+        renderHold();
+        renderAll();
+        broadcastOnlineState();
+      }
+      function requireHostResume(reason) {
+        clearRecovery();
+        room.holdStarted ??= Date.now();
+        room.hold=reason;
+        syncHold();
+      }
+      function holdSeat(cid,manual=false) {
+        const seat=seatOf(cid);
+        if (!isOnlineHost() || onlineSession.pendingHostState || state.phase!=='playing' || seat==='spectator' ||
+            state.league?.opening || (state.mode==='realtime' && state.teams[seat]?.hp<=0)) return;
+        const reason=(state.teams[seat]?.name || seat)+'主控已離線或換席';
+        if (manual) return requireHostResume(reason);
+        if (room.hold && !room.recovery) return;
+        if (!room.hold) { clearRecovery(); room.holdStarted=Date.now(); }
+        const r=room.recovery ||= {match:room.match,seats:new Map(),missing:new Set()};
+        if (r.missing.has(cid)) return;
+        clearTimeout(r.timer);
+        room.resumeIn=0;
+        r.seats.set(seat,cid);
+        r.missing.add(cid);
+        room.hold=reason;
+        syncHold();
+      }
+      function checkRecovery(cid) {
+        const r=room.recovery;
+        if (!r || !room.hold || !isOnlineHost() || r.match!==room.match) return;
+        for (const [seat,owner] of r.seats) {
+          const assigned=onlineSession.slots[seat];
+          if (assigned && assigned!==owner) return requireHostResume('主控席位已更換');
+          if (assigned===owner && cid===owner) r.missing.delete(owner);
+        }
+        if (r.missing.size || room.resumeIn) return;
+        if (state.league?.paused || (state.mode==='realtime'?state.realtime.paused:state.turn.manualPause)) {
+          releaseHold();
+          showToast('連線已恢復，維持暫停');
+          return;
+        }
+        room.hold='連線已恢復';
+        room.resumeIn=3;
+        r.started=Date.now();
+        syncHold();
+        function tick() {
+          if (room.recovery!==r || !room.hold || !isOnlineHost() || room.match!==r.match ||
+              state.phase!=='playing' || onlineSession.pendingHostState || r.missing.size) return;
+          for (const [seat,owner] of r.seats) {
+            if (onlineSession.slots[seat]!==owner) return requireHostResume('請確認主控席位');
+            // Require a fresh heartbeat during the countdown, even if ICE
+            // has not reported a second disconnection yet.
+            if (room.resumeIn===1 && (clientSeen.get(owner)||0)<=r.started) return holdSeat(owner);
+          }
+          if (--room.resumeIn===0) return releaseHold();
+          syncHold();
+          r.timer=setTimeout(tick,1000);
+        }
+        r.timer=setTimeout(tick,1000);
       }
 
       function renderHold() {
         const dialog = document.getElementById('roomHold');
         if (!room.hold) { dialog.close(); return; }
-        document.getElementById('holdReason').textContent = room.hold;
+        const counting=room.resumeIn>0;
+        dialog.querySelector('h2').textContent=counting?'連線已恢復':'對戰暫停';
+        document.getElementById('holdReason').textContent=counting?room.resumeIn+' 秒後繼續對戰':room.hold;
         document.getElementById('holdManage').hidden = !isOnlineHost();
         document.getElementById('holdResume').hidden = !isOnlineHost();
         document.getElementById('holdLeave').hidden = !isOnlineClient();
-        document.getElementById('holdHint').textContent = isOnlineHost()
-          ? '請確認雙方已就位，或安排其他玩家接手。' : '等待房主確認後繼續。';
+        document.getElementById('holdHint').textContent = counting?'請準備作答':isOnlineHost()
+          ? '等待原玩家重新連線，或安排其他玩家接手。' : '請等待原玩家重新連線或房主確認。';
         if (!dialog.open) dialog.showModal();
       }
 
@@ -19779,7 +19903,7 @@
                 releaseSeat(cid);
                 renderManager();
               } else {
-                holdSeat(cid);
+                holdSeat(cid,true);
                 hostHandleClientMessage({ type:'JOIN', clientId:cid, team:key }, cid, true);
               }
             };
@@ -19801,11 +19925,8 @@
       document.getElementById('roomHold').oncancel = event => event.preventDefault();
       document.getElementById('holdResume').onclick = () => {
         if (!isOnlineHost()) return;
-        if (['red','blue'].some(k => !onlineSession.slots[k]) && !confirm('仍有空位，確定由房主代操並繼續？')) return;
-        room.hold = '';
-        renderHold();
-        renderAll();
-        broadcastOnlineState();
+        if (Object.keys(state.teams).some(k => !state.teams[k].bot && !onlineSession.slots[k]) && !confirm('仍有空位，確定由房主代操並繼續？')) return;
+        releaseHold();
       };
       document.getElementById('holdLeave').onclick = () => document.getElementById('leaveMatch').click();
       for (const id of ['manageSeats','lobbyManage','holdManage']) {
@@ -20875,7 +20996,7 @@
       }
       function canLeagueCard(k) {
         const g=state.league, t=state.teams[k];
-        return state.phase==='playing' && !g.opening && !g.paused && !g.review &&
+        return !room.hold && state.phase==='playing' && !g.opening && !g.paused && !g.review &&
           t?.hp>0 && !t.busy && (isHp() || (state.turn.currentTeam===k && !state.turn.isTimedOut &&
           state.turn.roundNumber>g.keys.length && !state.turn.cardUsedThisTurn));
       }
@@ -21216,7 +21337,7 @@
       }
       function leagueCanAct(k) {
         const t = state.teams[k];
-        return state.phase==='playing' && !state.league.opening && !state.league.paused && !state.league.review &&
+        return !room.hold && state.phase==='playing' && !state.league.opening && !state.league.paused && !state.league.review &&
           t && t.hp>0 && !t.busy && (isHp()?t.cooldownMs<=0:state.turn.currentTeam===k && !state.turn.isTimedOut);
       }
       function leagueCard(k,id,target) {
@@ -21257,7 +21378,7 @@
           leagueSync();
           const validate = await checkLeagueWord(word,k);
           await prior;
-          while (current() && g.paused) await new Promise(resolve=>setTimeout(resolve,150));
+          while (current() && (g.paused || room.hold)) await new Promise(resolve=>setTimeout(resolve,150));
           if (!current()) return;
           const result = validate();
           if (result.errors.length && result.errors.every(e=>['dict_offline','zhuyin_unknown'].includes(e.code))) {
@@ -21422,7 +21543,7 @@
         const lobby = !!onlineSession.pendingHostState;
         if (game.league.opening==='rules' && rulesGuideState.active) game.league.page = rulesGuideState.page;
         const visible=lobby?null:{...game,cardDeck:[],league:{...game.league}};
-        broadcastOnlineMsg({type:'LEAGUE',hostNow:Date.now(),revision:++room.revision,roster:leagueRoster(game),game:visible});
+        broadcastOnlineMsg({type:'LEAGUE',hold:room.hold,resumeIn:room.resumeIn,hostNow:Date.now(),revision:++room.revision,roster:leagueRoster(game),game:visible});
         if (lobby) renderLeagueLobby();
       }
       function receiveLeagueState(msg) {
@@ -21430,6 +21551,9 @@
         room.revision = msg.revision;
         room.match = msg._match;
         leagueLobby = msg.roster;
+        room.hold=msg.game && msg.hold || '';
+        room.resumeIn=msg.resumeIn||0;
+        renderHold();
         if (!msg.game) { stopHighlightReel(false); closeModal('victoryModal'); updateOnlineLobbyUI(); openModal('onlineLobbyModal'); return; }
         if (msg.game.phase==='finished' && state.phase==='finished' && state.league?.nonce===msg.game.league.nonce) return;
         const previousOpening = state.league?.opening;
@@ -21448,7 +21572,7 @@
           if (onlineSession.slots[k]!==cid) continue;
           onlineSession.slots[k] = null;
           if (!onlineSession.pendingHostState && state.phase==='playing' && state.teams[k].hp>0) {
-            state.league.paused = true;
+            if (!room.hold) state.league.paused = true;
             leagueFeed(state.teams[k].name+' 已離線，房主可代操或等候重連',[k]);
           }
         }
@@ -21480,12 +21604,13 @@
           }
           broadcastOnlineMsg({type:'JOIN_ACK',targetClientId:cid,acceptedTeam:seat,started:!onlineSession.pendingHostState,
             mode:game.mode,spectatorCount:onlineSession.spectators.size,slots:{}});
+          checkRecovery(cid);
           if (!onlineSession.pendingHostState) renderLeague();
           renderManager();
           leagueBroadcast();
           return;
         }
-        if (onlineSession.pendingHostState || msg.type!=='LEAGUE_ACTION' || !acceptAction(msg)) return;
+        if (room.hold || onlineSession.pendingHostState || msg.type!=='LEAGUE_ACTION' || !acceptAction(msg)) return;
         if (msg.action==='cheer' && (!assigned || !game.teams[assigned].hp)) {
           if (Date.now()-(onlineSession.hostCheerByClient.get(cid)||0)<3000) return;
           onlineSession.hostCheerByClient.set(cid,Date.now());
@@ -21553,7 +21678,7 @@
         const now = performance.now(), dt = Math.min(2000,now-leagueLast);
         leagueLast = now;
         if (g?.opening && !isOnlineClient()) return tickLeagueOpening(now);
-        if (!g || state.phase!=='playing' || g.paused || g.review || isOnlineClient()) return;
+        if (!g || room.hold || state.phase!=='playing' || g.paused || g.review || isOnlineClient()) return;
         g.clock+=dt;
         if (isHp()) state.realtime.elapsedMs=g.clock;
         const hadPending=g.counters?.length;
@@ -21776,8 +21901,10 @@
           const t=state.teams[k];
           if (!t.hp) return `<section class="lgOut" id="lgHp${k}">${lgName(k)} · 第 ${leagueRank(k)} 名<span class="lgStamp">已淘汰</span></section>`;
           const bar=rt?`<div class="rt-hp-track" style="--hp-segs:${t.maxHp}"><div class="rt-hp-fill" style="width:${100*t.hp/t.maxHp}%;background:var(--side)"></div></div>`:'';
-          return `<section id="lgHp${k}" style="--side:${leagueColors[k]}"><strong>${lgName(k)}</strong><b>${rt?t.hp+' / '+t.maxHp:t.score+' 分'}</b>
-            ${bar}${spectator||(!isOnlineClient()&&living().length<keys.length)?lgButton('cheerMenu','👏 應援',k):''}</section>`;
+          const combo=rt && t.streak>=2
+            ? `<span class="rt-combo-badge show${t.streak>=4?' is-mega':''}" data-combo-val="${Number(t.streak)}" aria-label="${Number(t.streak)} 連擊"></span>`:'';
+          return `<section id="lgHp${k}" style="--side:${leagueColors[k]}"><button type="button" class="hudName" popovertarget="hudFullName">${lgName(k)}</button><b>${rt?t.hp+' / '+t.maxHp:t.score+' 分'}</b>
+            ${bar}${combo}${spectator||(!isOnlineClient()&&living().length<keys.length)?lgButton('cheerMenu','👏 應援',k):''}</section>`;
         }).join('');
       }
       function playLeagueHit(root,hit,rt) {
@@ -22354,6 +22481,7 @@ SOFTWARE.
           strip.remove();
           strip=null;
         }
+        if (p && strip) strip.querySelector('[data-until]').dataset.until=p.deadline;
         if (p && !strip) {
           strip=document.createElement('div');
           strip.className='rewardStrip';
@@ -22394,7 +22522,7 @@ SOFTWARE.
         panel.dataset.waiting=String(waiting);
       }
       setInterval(()=>{
-        if (state.phase!=='playing' || !(state.picks?.length || state.counters?.length)) return;
+        if (room.hold || state.phase!=='playing' || !(state.picks?.length || state.counters?.length)) return;
         if (!isOnlineClient()) {
           if (state.picks?.[0]?.start) return advanceStartingPicks();
           const changed=expirePicks();
@@ -24143,6 +24271,11 @@ SOFTWARE.
       function cardFace(def) {
         return cardGlyph(def.id)+'<span>'+def.name+'</span>';
       }
+      document.addEventListener('click', event => {
+        const name=event.target.closest('[popovertarget="hudFullName"]');
+        if (name) document.getElementById('hudFullName').textContent=name.textContent;
+      });
+
       /* ================= EXTERNAL SHORTCUTS ================= */
       function openMoeDictionary() {
         const word = document.getElementById('wordInput').value.trim();
