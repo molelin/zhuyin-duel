@@ -7814,13 +7814,26 @@
       min-height:34px; flex:none; white-space:nowrap; touch-action:manipulation;
     }
     .spellTap {--spell-pad:12px;}
-    .spellTap .spellDraft {padding:9px var(--spell-pad) 0;min-width:0;}
+    /* Reserve the same row for suggestions and input feedback between keystrokes. */
+    .spellTap .spellDraft {
+      padding:9px var(--spell-pad) 0; min-width:0; flex:none;
+      display:grid; grid-template-columns:auto minmax(0,1fr);
+      grid-template-rows:auto max(50px,3.125rem);
+    }
+    .spellDraft .spellLine {grid-column:1/-1;}
     .spellLine {border:1px solid var(--border-soft);border-radius:12px;padding:4px;background:#f7f6f2;}
     .spellLine strong {flex:1; overflow-x:auto;white-space:nowrap;font-size:1.12rem;letter-spacing:.04em;padding-left:6px;scrollbar-width:none;}
     .spellLine strong:empty::after {content:'點注音拼詞';color:#73798a;font-size:.9rem;}
-    .spellDraft small:not(:empty) {display:block;color:#994700;font-weight:700;margin:5px 0;}
+    .spellDraft small {
+      grid-area:2/1/3/-1; align-self:center; max-height:100%; overflow:auto;
+      overflow-wrap:anywhere; color:#994700; font-weight:700;
+    }
+    .spellDraft small:not(:empty):has(+ .spellChoices:not(:empty)) {
+      grid-column:1; max-width:10em; padding-right:6px;
+    }
     .spellChoices,.spellCards { overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin; }
-    .spellChoices:not(:empty) { padding:6px 0 2px; }
+    .spellChoices {grid-area:2/2; overflow-y:hidden; scrollbar-width:none; padding:6px 0 2px;}
+    .spellChoices:empty {display:none;}
     body :is(#league,#arenaRoot) .spellChoices button {padding:7px 16px;font-size:1.1rem;color:#174f9a;background:#edf5ff;border-color:#aecdf1;min-height:42px;}
     body :is(#league,#arenaRoot) .spellTap .zhuyin-board {padding:10px var(--spell-pad) 6px; gap:8px; flex:none;min-height:0;overflow:visible;}
     body :is(#league,#arenaRoot) .spellTap .zhuyin-group {display:grid;grid-template-columns:1.15rem minmax(0,1fr);align-items:center;gap:6px;}
@@ -14129,19 +14142,20 @@
         const complete=r=>Array.isArray(r) && r.length===chars.length &&
           r.every(s=>typeof s==='string' && /^[ㄅ-ㄩ]{1,3}$/.test(s));
         const dictionary=(dictRes?.readings||[]).filter(complete);
-        const local=revisedReadings(norm);
-        const toned=local.length?local:dictRes?.toned?.length?dictRes.toned:null;
+        const local=inputWordReadings(norm);
+        const toned=local.length?local:(dictRes?.toned||[]);
         let readings=local.length?[...local.map(r=>r.map(syllableBase)),...dictionary]:dictionary.length?dictionary:
           (OFFLINE_WORD_MAP.get(norm)||[]).filter(complete);
         if (tapped!=null && readings.length) {
           const parts=typeof tapped==='string' && tapped.length<=192 ? spellParts(tapped) : [];
           const base=parts.map(syllableBase);
           const matches=readings.filter(r=>r.every((s,i)=>s===base[i]));
-          const tones=(toned||inputWordReadings(norm)).filter(r=>r.every((s,i)=>syllableBase(s)===base[i]));
+          const tones=toned.filter(r=>r.every((s,i)=>syllableBase(s)===base[i]));
           const matchesTone=tones.some(r=>r.map(explicitTone).join('')===tapped);
           if (!matches.length || parts.length!==chars.length || parts.join('')!==tapped ||
               !parts.every(s=>spellTones.includes(s.at(-1))) || (tones.length && !matchesTone)) {
-            errors.push({code:'word_reading',text:'拼音與「'+norm+'」的整詞讀音不符',hardLock:true});
+            const toneOnly=matches.length && tones.length && parts.length===chars.length && parts.join('')===tapped;
+            errors.push({code:'word_reading',text:'「'+norm+'」'+(toneOnly?'聲調不符':'整詞注音不符'),hardLock:true});
           } else if (!tones.length) {
             errors.push({code:'zhuyin_unknown',text:'缺少「'+norm+'」的完整聲調，請免罰重答。',hardLock:true});
           } else readings=matches;
@@ -14159,7 +14173,7 @@
             if (seenBad.has(key)) return;
             seenBad.add(key);
             const missingLabels = item.missing.map(sym => frozenSet.has(sym) ? `${sym}(❄️冰封中)` : sym);
-            detailParts.push(`「${item.ch}(${item.pron})」缺 ${missingLabels.join('、')}`);
+            detailParts.push(`「${item.ch}(${item.pron})」缺少注音 ${missingLabels.join('、')}`);
           });
           errors.push({
             code: 'zhuyin_mismatch',
@@ -17643,6 +17657,7 @@
         });
         state.realtime.buzzer.lockedTeam = null;
         state.realtime.buzzer.remainingMs = 0;
+        logPenalty(teamKey,'',reasonText,cdSec);
         state.realtime.buzzer.lastFeedback = { type: 'err', text: `❌ 【${team.name}】${reasonText}（罰停 ${cdSec} 秒）` };
         const inp = document.getElementById('rtBuzzerInput');
         if (inp) {
@@ -17911,7 +17926,8 @@
             redHpBefore: state.teams.red.hp,
             blueHpBefore: state.teams.blue.hp
           });
-          const fb = { type: 'err', penalty:true, text: `❌ 【${team.name}】「${norm}」未通過（冷卻 ${cdSec} 秒）\n${msg}` };
+          logPenalty(teamKey,norm,msg,cdSec);
+          const fb = { type: 'err', penalty:true, text: `❌ 【${team.name}】「${norm}」未通過（罰停 ${cdSec} 秒）\n${msg}` };
           team.lastFeedback = fb;
           if (fromBuzzer) {
             state.realtime.buzzer.lockedTeam = null;
@@ -21467,6 +21483,12 @@
         leagueFeed('已撤銷上一回合，按繼續重新作答',state.league.keys);
         leagueSync();
       }
+      // Keep the detailed reason in the match log without covering the answer area.
+      function logPenalty(key,word,reason,seconds) {
+        const text='【'+state.teams[key].name+'】'+(word?'「'+word+'」':'')+'罰停 '+seconds+' 秒 · '+reason;
+        showToast(text,[key],'');
+        if (isOnlineHost()) broadcastOnlineMsg({type:'TOAST',text,teams:[key],brief:''});
+      }
       function leagueBroadcastNote(text,teams=[]) {
         showToast(text,teams);
         if (isOnlineHost()) broadcastOnlineMsg({type:'TOAST',text,teams});
@@ -21762,6 +21784,7 @@
         t.answered++;
         if (isHp()) {
           t.cooldownMs = 5000;
+          logPenalty(k,word,why,5);
           if (!state.league.buzzer && !t.bot && word) t.penaltyWord=word;
           t.hintChar = null;
         } else {
@@ -22656,7 +22679,7 @@
         syncNewsBar();
         const item={text,teams,brief,time:nowTimeStr()};
         battleNews.history.push(item);
-        if (text===GIFT_LABEL) return; // The hit sequence displays the message after impact.
+        if (brief==='' || text===GIFT_LABEL) return; // The hit sequence displays the message after impact.
         const side=typingSide();
         if (!side || teams.includes(side)) {
           battleNews.queue.push(item);
@@ -24369,16 +24392,17 @@ SOFTWARE.
           const word=normalizeWord(form.querySelector('input').value), ticket=++revision;
           if (!/^[\p{Script=Han}]{1,24}$/u.test(word)) {box.textContent='請輸入中文詞語';return;}
           const chars=Array.from(word);
-          const reading=revisedReadings(word)[0]||spellIndex().byWord.get(word);
+          const readings=inputWordReadings(word);
           const phonetics=syllables=>'<div class="spellPron">'+chars.map((ch,i)=>'<b>'+ch+'<small>'+escapeHtml(syllables?.[i]||'—')+'</small></b>').join('')+'</div>';
-          box.innerHTML=phonetics(reading)+'查詢中…';
+          const variants=readings.map(phonetics).join('');
+          box.innerHTML=(variants||phonetics())+'查詢中…';
           const active=()=>ticket===revision && box.isConnected && freeSearchAllowed();
           const status=r=>r.status==='offline'?'暫時無法連線':'查無收錄';
           const bibleRequest=lookupBibleWord(word);
           const dict=await lookupMoedictWord(word);
           if (!active()) return;
           const fallback=dict.toned?.[0]||dict.readings[0]||chars.map(ch=>OFFLINE_CHAR_MAP.get(ch)?.[0]);
-          box.innerHTML=phonetics(reading||fallback)+(!reading && !dict.toned?.length?'<small>未取得完整聲調，僅列可查到的注音。</small>':'')+
+          box.innerHTML=(variants||phonetics(fallback))+(!variants && !dict.toned?.length?'<small>未取得完整聲調，僅列可查到的注音。</small>':'')+
             (dict.status==='found'?'<details><summary>辭典 · 已收錄</summary><small>收錄來源　'+escapeHtml(dict.sourceLabel)+'</small><div class="spellDefinitions"></div></details>':'<p>辭典 · '+status(dict)+'</p>')+
             '<div class="spellBible">和合本聖經 · 查詢中…</div>';
           const definitions=box.querySelector('.spellDefinitions');
@@ -24435,34 +24459,29 @@ SOFTWARE.
       function* prepareSpellIndex() {
         let entries=0;
         const bySound=new Map(), byWord=new Map(), alternatives=new Map(), syllables=new Set(phoneticSounds.filter(s=>!/^([ㄅ-ㄒ])[ˊˇˋ˙]?$/.test(s)));
+        // Index the same whole-word variants for both suggestions and validation.
+        function addReading(word,reading) {
+          const key=reading.map(explicitTone).join('');
+          if (!bySound.has(key)) bySound.set(key,[]);
+          const words=bySound.get(key);
+          if (words.includes(word)) return;
+          words.push(word);
+          if (!byWord.has(word)) byWord.set(word,reading);
+          else {
+            if (!alternatives.has(word)) alternatives.set(word,[]);
+            alternatives.get(word).push(reading);
+          }
+        }
         const items=phoneticWords.split(' ');
         const total=items.length+revisedIndex().size;
         for (const entry of items) {
           if (++entries%3000===0) yield entries/total;
-          const half=entry.length/2, word=entry.slice(half);
-          const reading=Array.from(entry.slice(0,half),c=>phoneticSounds[c.charCodeAt(0)-0x3400]);
-          const key=reading.map(explicitTone).join('');
-          // Keep frequency order only for pronunciations accepted by the referee.
-          const revised=revisedReadings(word);
-          if (revised.length && !revised.some(r=>r.map(explicitTone).join('')===key)) continue;
-          if (!revised.length && byWord.has(word)) {
-            if (!alternatives.has(word)) alternatives.set(word,[]);
-            alternatives.get(word).push(reading);
-          }
-          if (!bySound.has(key)) bySound.set(key,[]);
-          bySound.get(key).push(word);
-          if (!byWord.has(word)) byWord.set(word,reading);
+          const half=entry.length/2;
+          addReading(entry.slice(half),Array.from(entry.slice(0,half),c=>phoneticSounds[c.charCodeAt(0)-0x3400]));
         }
         for (const [word,codes] of revisedIndex()) {
           if (++entries%3000===0) yield entries/total;
-          for (const code of codes.split(',')) {
-            const reading=decodeRevised(code);
-            const key=reading.map(explicitTone).join('');
-            if (!bySound.has(key)) bySound.set(key,[]);
-            const candidates=bySound.get(key);
-            if (!candidates.includes(word)) candidates.push(word);
-            if (!byWord.has(word)) byWord.set(word,reading);
-          }
+          for (const code of codes.split(',')) addReading(word,decodeRevised(code));
         }
         for (const sound of revisedSounds) syllables.add(sound);
         return phoneticIndex={bySound,byWord,alternatives,syllables};
@@ -24486,7 +24505,9 @@ SOFTWARE.
         if (selected.length>=parts.length) return [];
         // Resolve the first unchosen syllable, keeping later syllables in the draft.
         const words=parts.length>1?(bySound.get(raw)||[]).filter(word=>word.startsWith(selected)):[];
-        return [...new Set([...words,...(bySound.get(parts[selected.length])||[])])];
+        // A final syllable may have a contextual tone only in this exact phrase.
+        const endings=selected.length===parts.length-1 ? words.map(word=>word.at(-1)) : [];
+        return [...new Set([...words,...endings,...(bySound.get(parts[selected.length])||[])])];
       }
 
       const spellViews=new Map();
