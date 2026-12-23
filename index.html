@@ -5014,7 +5014,7 @@
     }
 
     /* The computer's input is read-only and visible to the opposing player. */
-    #arenaRoot[data-bot="blue"][data-mode="realtime"] #rtAttackBoxBlue { display:flex !important; }
+    #arenaRoot[data-bot="blue"][data-mode="realtime"] .team-blue:not(.watchRead) #rtAttackBoxBlue { display:flex !important; }
     #arenaRoot[data-bot="blue"] #rtInputBlue:disabled { opacity:1; color:var(--ink); }
 
 
@@ -8208,6 +8208,20 @@
     .liveDraft i {display:inline-block;font-style:normal;letter-spacing:3px;animation:watchDots .68s ease-in-out infinite alternate}
     @keyframes watchDots {to{opacity:.45;transform:translateY(-3px)}}
     @media(prefers-reduced-motion:reduce){.liveDraft i{animation:none}}
+
+    /* Keep the online answer row anchored to the tiles, not the changing hand below it. */
+    #arenaRoot[data-mode="realtime"]:is([data-online-role="host"],[data-online-role="client"]) .zhuyin-board,
+    #league.lgRt:not(.lgCentral) #lgTeams .lgBoard {flex:none}
+
+    /* Reserve one line for results. Longer error explanations may still wrap. */
+    #arenaRoot[data-mode="realtime"]:is([data-online-role="host"],[data-online-role="client"])
+      .team-panel:not(.spellPenalty) .rt-attack-box .rt-feedback:not(.show) {
+      display:block;visibility:hidden;
+    }
+    #arenaRoot .rt-feedback:not(.show):empty::before {content:"\00a0"}
+    #league.lgRt:not(.lgCentral) #lgTeams .team-panel:not(.spellPenalty) .lgNotice {
+      min-height:calc(1.5em + 12px);line-height:1.5;
+    }
     .card-glyph {display:inline-block;position:relative;vertical-align:-.14em;width:1.08em;height:1.08em;flex:none;line-height:1;pointer-events:none}
     .card-glyph svg {position:absolute;width:100%;height:100%;left:0;top:0;overflow:visible;filter:drop-shadow(0 1px 0 #19102d3d)}
     .card-chip .card-glyph {height:1em;width:1em;vertical-align:middle}
