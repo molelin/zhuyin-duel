@@ -7724,7 +7724,7 @@
     .spellBar {padding:3px var(--spell-pad) 10px;}
     body :is(#league,#arenaRoot) .spellTones button {flex:1;max-width:62px;padding:2px;font-size:1.22rem;background:#f5f3eb;line-height:1.25;color:var(--ink-primary);}
     .spellTones button svg {display:block;width:28px;max-width:100%;height:24px;margin:auto;pointer-events:none;}
-    body :is(#league,#arenaRoot) .spellTap .zy-tile.spellGreen:not(.is-inked):not(.is-frozen) {
+    body :is(#league,#arenaRoot) :is(.spellTap,.botWriting) .zy-tile.spellGreen:not(.is-inked):not(.is-frozen) {
       background:#ccfbe2!important;color:#065634!important;border-color:#119458!important;box-shadow:0 3px #10945a;
     }
     .spellLine mark {background:#c9f8de;color:#075b36;border-radius:6px;padding:1px 5px;margin-right:5px;}
@@ -8068,7 +8068,7 @@
       body :is(#league,#arenaRoot) .spellSend {color:#fff;background:linear-gradient(#405675,#263753);}
       body :is(#league,#arenaRoot) :is(.team-red,.lgTeam-red) .spellSend {background:linear-gradient(#ee4844,#b51a22);}
       body :is(#league,#arenaRoot) :is(.team-blue,.lgTeam-blue) .spellSend {background:linear-gradient(#287ff5,#144fbf);}
-      body :is(#league,#arenaRoot) .spellTap .zy-tile.spellGreen:not(.is-inked):not(.is-frozen),
+      body :is(#league,#arenaRoot) :is(.spellTap,.botWriting) .zy-tile.spellGreen:not(.is-inked):not(.is-frozen),
       .spellLine mark {background:linear-gradient(#198454,#086438)!important;color:white!important;border-color:#61efa0!important;}
       body .card-chip {--card-rim:#ff7d74;}
       body .card-COUNTER {--card-rim:#65b3ff;}
@@ -8222,6 +8222,12 @@
     #league.lgRt:not(.lgCentral) #lgTeams .team-panel:not(.spellPenalty) .lgNotice {
       min-height:calc(1.5em + 12px);line-height:1.5;
     }
+    .botDraft {overflow-x:auto;white-space:nowrap;min-width:0;scrollbar-width:none;pointer-events:none}
+    .botDraft:not(.liveDraft) {display:flex;align-items:center;flex:1;color:var(--ink-secondary)}
+    .botDraft.liveDraft {display:flex;align-items:center;height:48px;padding-inline:12px;background:#8696ab12;border-radius:12px}
+    .botDraft mark {background:#c6f7d9;color:#085533;border-radius:6px;padding:1px 6px;margin-right:5px}
+    .botDraft span {flex:none}
+    :is(#rtInputBlue,#wordInput):has(+ .botDraft),body.spellPaused .botDraft {display:none!important}
     .card-glyph {display:inline-block;position:relative;vertical-align:-.14em;width:1.08em;height:1.08em;flex:none;line-height:1;pointer-events:none}
     .card-glyph svg {position:absolute;width:100%;height:100%;left:0;top:0;overflow:visible;filter:drop-shadow(0 1px 0 #19102d3d)}
     .card-chip .card-glyph {height:1em;width:1em;vertical-align:middle}
@@ -15010,7 +15016,7 @@ body [data-restriction] .gameIcon {width:22px;height:22px}
 
           // Step 2: Check cache or fetch Official Taiwan MOE Dictionaries + Union Bible
           let dictRes = botEntry || dictWordCache.get(norm) || null;
-          let bibleRes = bibleWordCache.get(norm) || null;
+          let bibleRes = botEntry ? botBibleResult(norm) : bibleWordCache.get(norm) || null;
           const charPronsMap = new Map();
           if (!dictRes || !bibleRes) {
             const prelim = buildValidationOutcome(norm, dictRes, bibleRes, charPronsMap, true);
@@ -18237,7 +18243,7 @@ body [data-restriction] .gameIcon {width:22px;height:22px}
 
           const [dictRes, bibleRes] = await Promise.all([
             botEntry || lookupMoedictWord(norm),
-            lookupBibleWord(norm)
+            botEntry ? botBibleResult(norm) : lookupBibleWord(norm)
           ]);
 
           const charPronsMap = new Map();
@@ -20808,6 +20814,9 @@ body [data-restriction] .gameIcon {width:22px;height:22px}
           return;
         }
         const actor = state.teams[pendingCardFlow.originalActor || beneficiary];
+        if (state.league && !CARD_DEFS[cardType].selfOnly) {
+          state.recentInterference=[victim,...(state.recentInterference||[])].slice(0,3);
+        }
         actor.played = (actor.played||0)+1;
         const vTeam = state.teams[victim];
         const bTeam = state.teams[beneficiary];
@@ -21523,6 +21532,234 @@ body [data-restriction] .gameIcon {width:22px;height:22px}
         });
         spellWindow(lgName(key)+' · 功能卡',descriptions.join('')||'<p>目前沒有手牌</p>');
       });
+      // Host-local plans never enter the serialised match or a player's draft.
+      const botPlans=new WeakMap(), botDrafts=new WeakMap();
+      const botMistakes={easy:.15,normal:.08,hard:.03,master:0};
+      const botEdits={easy:.32,normal:.18,hard:.06,master:0};
+      function botMistake(level,roll=Math.random(),kind=Math.random()) {
+        if (roll>=botMistakes[level]) return '';
+        return kind<.7?'character':kind<.9?'duplicate':'missing';
+      }
+      function botBibleResult(word) {
+        const verse=verifiedVerses.get(word);
+        return verse ? {status:'found',count:1,ref:verse[0],snippet:verse[1]}
+          : {status:'not_found',count:0,ref:'',snippet:''};
+      }
+      function botReward(item) {
+        const outcome={word:item.word,isIdiom:KNOWN_IDIOM_SET.has(item.word),
+          bibleStatus:verifiedVerses.has(item.word)?'found':'unknown'};
+        const kind=outcome.isIdiom?'idiom':bibleReward(outcome)?'bible':'normal';
+        return wordReward(outcome,kind);
+      }
+      function botWins(k,points) {
+        if (!isHp()) return !!state.settings.targetScore && state.teams[k].score+points>=state.settings.targetScore;
+        return Object.entries(state.teams).every(([key,t])=>key===k || t.hp<=points);
+      }
+      function rankedBotWords(k) {
+        const level=state.teams[k].bot, options=shuffle(leagueChoices(k));
+        if (level==='easy') return options.sort((a,b)=>a.len-b.len);
+        if (level==='normal') return options;
+        const scores=new Map(options.map(item=>{
+          const {points,gift,category}=botReward(item);
+          const bonus=gift?2:category==='bible' && cardsEnabled()?1:0;
+          return [item,level==='master'?Number(botWins(k,points))*1000+points*10+bonus:points];
+        }));
+        return options.sort((a,b)=>scores.get(b)-scores.get(a));
+      }
+      function botTarget(k,type) {
+        const recent=state.recentInterference||[];
+        const maxGain=Math.max(3,tuning('idiom'),tuning('normal'),tuning('bible'));
+        const targets=shuffle(opponents(k).filter(id=>!cardBlocked(type,k,id)));
+        const score=id=>{
+          const t=state.teams[id];
+          const penalty=recent[0]===id?1.5:recent.includes(id) ? .75 : 0;
+          if (!isHp()) {
+            const near=state.settings.targetScore && t.score+maxGain>=state.settings.targetScore;
+            return (near?100:0)+t.score-penalty;
+          }
+          const hits=state.usedWords.slice(0,6).filter(w=>w.team===id);
+          const pace=hits.reduce((n,w)=>n+1/(1+(w.elapsed||0)/4),0);
+          return 4*t.hp/t.maxHp+Math.min(5,t.streak||0)*.6+pace+t.cards.length*.2-penalty;
+        };
+        return targets.sort((a,b)=>score(b)-score(a))[0];
+      }
+      function botCritical(k,choice) {
+        const t=state.teams[k];
+        return (choice && botWins(k,botReward(choice).points)) ||
+          (isHp() && t.hp<=Math.max(t.maxHp*.25,tuning('idiom'),tuning('normal'),tuning('bible')));
+      }
+      function botPlayCard(k,plan,choice) {
+        const t=state.teams[k], level=t.bot, g=state.league;
+        if (!t.cards.length || (g?!canLeagueCard(k):!isHp() && (isFirstRoundCardLocked()||cardLimitReached()))) return;
+        if ((g||state).counters?.some(f=>f.originalActor===k)) return;
+        const rescue=!choice;
+        const combo=level==='master' && (plan.critical || botCritical(k,choice));
+        if (plan.played && (!combo || plan.played>=2 || plan.elapsed-plan.lastCard<450)) return;
+        const candidates=[];
+        for (const c of t.cards) {
+          const def=CARD_DEFS[c.type];
+          if (!def || def.passive || plan.used.has(c.type)) continue;
+          if (level==='easy' && !def.selfOnly && !(rescue && c.type==='STEAL')) continue;
+          if (rescue && c.type!=='STEAL' && !(c.type==='EXTEND' && t.lockRemainingMs>0 && t.lockRemainingMs/1000>=state.turn.timerRemaining)) continue;
+          if (!rescue && !plan.willPlay) continue;
+          if (!rescue && c.type==='EXTEND' && state.turn.timerRemaining>Math.max(5,plan.remaining/1000+1)) continue;
+          if (c.type==='HINT' && level!=='easy' && level!=='normal') continue;
+          const target=def.selfOnly?k:g?botTarget(k,c.type):'red';
+          if (!target || cardBlocked(c.type,k,target)) continue;
+          const priority=rescue && c.type==='STEAL'?5:c.type==='EXTEND'?4:c.type==='HEAL'?3:
+            !def.selfOnly && state.teams[target].cooldownMs>0?0:1;
+          candidates.push({c,target,priority});
+        }
+        const pick=shuffle(candidates).sort((a,b)=>b.priority-a.priority)[0];
+        if (!pick) return;
+        const {c,target}=pick;
+        plan.used.add(c.type);
+        if (g) leagueCard(k,c.uid,target);
+        else handleActivateCard(k,c.uid,true);
+        if (!t.cards.includes(c)) {
+          plan.played++;
+          plan.lastCard=plan.elapsed;
+          plan.critical=combo;
+        }
+      }
+
+      // The three legacy entries lack a matching tone variant in the input index.
+      const botLegacyTones={'葉公好龍':'ㄧㄝˋ ㄍㄨㄥ ㄏㄠˋ ㄌㄨㄥˊ','衣食無憂':'ㄧ ㄕˊ ㄨˊ ㄧㄡ','水杯':'ㄕㄨㄟˇ ㄅㄟ'};
+      function botReading(item) {
+        return inputWordReadings(item.word).find(r=>r.map(syllableBase).join(' ')===item.pron)
+          || botLegacyTones[item.word]?.split(' ');
+      }
+      function botAttempt(k,item,kind) {
+        if (!kind) return item;
+        const used=new Set(state.usedWords.map(w=>w.normalized));
+        if (kind==='duplicate') {
+          const prior=HINT_LEXICON.find(x=>used.has(x.word));
+          if (prior) return prior;
+        }
+        const available=getTeamZhuyinSet(k);
+        const missing=HINT_LEXICON.filter(x=>!used.has(x.word) && !findHintedWord(x.word) &&
+          x.symbols.some(s=>!available.has(s)) && (!state.teams[k].mustBeFourChars || x.len===4));
+        if (kind==='missing' && missing.length) return shuffle(missing)[0];
+        // Prefer a real, one-character slip that the board cannot spell.
+        const near=missing.filter(x=>x.len===item.len &&
+          [...x.word].filter((c,i)=>item.word[i]!==c).length===1);
+        if (near.length) return shuffle(near)[0];
+        // An accidental double tap goes through the ordinary repeated-character check.
+        return {word:item.word[0].repeat(2),reading:Array(2).fill(botReading(item)[0])};
+      }
+      function botFrames(item,edit) {
+        const reading=item.reading||botReading(item);
+        let han='',raw='';
+        const frames=[];
+        for (const [i,syllable] of reading.entries()) {
+          let phon='';
+          for (const sym of explicitTone(syllable)) {
+            phon+=sym;
+            frames.push({han,phon,raw:raw+phon});
+            if (edit) {
+              frames.push({han,phon:'',raw},frames.at(-1));
+              edit=false;
+            }
+          }
+          han+=item.word[i];
+          raw+=phon;
+          frames.push({han,phon:'',raw});
+        }
+        return frames;
+      }
+      function botSituation(t) {
+        return [t.lockedSymbol,t.mustBeFourChars,...t.frozenSymbols,'/',...t.inkedSymbols,'/',
+          ...Object.values(t.zhuyin).flat(),'/',...t.cards.map(c=>c.uid)].join(',');
+      }
+      function makeBotPlan(k,t,round) {
+        const [lo,hi]=botTimes[t.bot];
+        const duration=1000*(lo+Math.random()*(hi-lo));
+        return {round,duration,remaining:duration,elapsed:0,played:0,used:new Set(),
+          willPlay:Math.random()<({easy:.25,normal:.5,hard:1,master:1})[t.bot],
+          mistake:botMistake(t.bot),edit:Math.random()<botEdits[t.bot]};
+      }
+      function botSubmit(k,item) {
+        // Only a real entry in the 644-word list can supply dictionary evidence.
+        const entry=HINT_LEXICON.includes(item)?{status:'found',source:'offline',sourceLabel:'內建常用詞庫',
+          readings:[item.pron.split(' ')],isIdiom:KNOWN_IDIOM_SET.has(item.word)}:{status:'offline'};
+        if (state.league) {
+          if (state.league.buzzer) leagueBuzz(k);
+          submitLeague(k,item.word);
+        } else if (isHp()) executeRealtimeAttack(k,item.word,false,entry);
+        else submitClassicAutoJudge(item.word,entry);
+      }
+      function stepBot(k,dt) {
+        const t=state.teams[k], g=state.league;
+        const round=isHp()?0:state.turn.roundNumber;
+        let plan=botPlans.get(t);
+        const signature=botSituation(t);
+        if (plan?.waiting && plan.round===round && plan.signature===signature) return;
+        if (!plan || plan.round!==round || plan.waiting) {
+          plan=makeBotPlan(k,t,round);
+          botPlans.set(t,plan);
+          if (t.notice==='等待可用注音') t.notice='';
+        }
+        plan.elapsed+=dt;
+        plan.remaining=Math.max(0,plan.duration-plan.elapsed);
+        if (plan.signature!==signature || plan.history!==state.usedWords.length) {
+          plan.signature=signature;
+          plan.history=state.usedWords.length;
+          if (!plan.item || !leagueChoices(k).includes(plan.item)) {
+            if (plan.frames) {
+              showBotTyping(k,null);
+              if (plan.frame>=0) {
+                plan.elapsed=0;
+                plan.remaining=plan.duration;
+                plan.nextCardCheck=0;
+                plan.lastCard=0;
+              }
+            }
+            plan.frames=null;
+            plan.item=rankedBotWords(k)[0];
+          }
+        }
+        if (plan.elapsed>=Math.min(800,plan.duration*.25) && plan.elapsed>=(plan.nextCardCheck||0)) {
+          plan.nextCardCheck=plan.elapsed+160;
+          botPlayCard(k,plan,plan.item);
+          if (botSituation(t)!==signature) {
+            plan.item=rankedBotWords(k)[0];
+            if (!plan.frames || !leagueChoices(k).includes(plan.base)) plan.frames=null;
+            else plan.item=plan.base;
+          }
+        }
+        if (!plan.item) {
+          if (plan.remaining || (g||state).counters?.some(f=>f.originalActor===k)) return;
+          showBotTyping(k,null);
+          if (!isHp()) {
+            if (t.lockRemainingMs>0 && t.lockRemainingMs<state.turn.timerRemaining*1000) {
+              plan.waiting=true;
+              return;
+            }
+            if (g) leagueFail(k,'找不到可用詞，放棄');
+            else handleFailOrTimeout(false);
+          } else {
+            plan.waiting=true;
+            if (g) t.notice='等待可用注音';
+          }
+          return;
+        }
+        if (!plan.frames) {
+          plan.base=plan.item;
+          plan.attempt=botAttempt(k,plan.item,plan.mistake);
+          plan.frames=botFrames(plan.attempt,plan.edit);
+          plan.span=Math.min(plan.duration*.93,plan.frames.length*155);
+          plan.frame=-1;
+        }
+        const index=Math.floor((1-plan.remaining/plan.span)*plan.frames.length);
+        if (index>=0 && index<plan.frames.length && index!==plan.frame) {
+          plan.frame=index;
+          showBotTyping(k,plan.frames[index]);
+        }
+        if (plan.remaining>0) return;
+        botPlans.delete(t);
+        showBotTyping(k,null);
+        if (leagueChoices(k).includes(plan.base)) botSubmit(k,plan.attempt);
+      }
       // Two-team matches share the original arena. Only the host plans bot moves.
       function prepareBotDuel(game,level) {
         if (!botTimes[level]) return;
@@ -21534,78 +21771,82 @@ body [data-restriction] .gameIcon {width:22px;height:22px}
           team.cards.push({uid:uid('c'),type:game.cardDeck.pop()});
       }
 
-      function showBotTyping(team,text) {
+      function showBotTyping(k,frame) {
         if (isOnlineHost()) {
-          if (text || !watchRows.get('blue')?.status) watchPut('blue',{han:text});
+          if (frame || !watchRows.get(k)?.status) watchPut(k,frame||{});
           return;
         }
-        team.typing=text;
-        if (isHp()) renderRealtimeTeamControls('blue');
-        else {
-          lg('wordInput').value=text;
-          lg('charCounter').textContent=Array.from(text).length+' 字';
+        const t=state.teams[k];
+        if (frame) botDrafts.set(t,frame);
+        else botDrafts.delete(t);
+        drawBotTyping();
+      }
+      function drawBotTyping() {
+        const g=state.league;
+        for (const k of watchKeys()) {
+          const team=state.teams[k];
+          const panel=lg(g?'lgPanel'+k:k==='red'?'panelRed':'panelBlue');
+          if (!panel || !team?.bot && !panel.classList.contains('botWriting')) continue;
+          const active=team?.bot && state.phase==='playing' && !g?.opening &&
+            (isHp()?team.hp>0:state.turn.currentTeam===k && !state.turn.isTimedOut);
+          if (!active && team) botDrafts.delete(team);
+          const row=active && !watchPaused() && !document.body.classList.contains('spellPaused') ?
+            (onlineSession.active?watchingGame()?watchRows.get(k):null:botDrafts.get(team)):null;
+          const board=panel.querySelector('.zhuyin-board');
+          if (!board) continue;
+          if (row?.raw || panel.classList.contains('botWriting')) {
+            panel.classList.toggle('botWriting',!!row?.raw);
+            markSpellTiles({board,tap:!!row?.raw,raw:row?.raw});
+          }
+          const input=g?null:lg(isHp()?'rtInputBlue':'wordInput');
+          const root=g?panel:input?.parentNode;
+          if (!root) continue;
+          let line=root.querySelector('.botDraft');
+          if (!active || onlineSession.active) {line?.remove();continue;}
+          if (!line) {
+            line=document.createElement('div');
+            line.className='botDraft '+(g?'liveDraft':input.className);
+            line.setAttribute('aria-disabled','true');
+            if (g) board.after(line); else input.after(line);
+          }
+          const value=Number(team.cooldownMs>0)+(row?.han||'')+'|'+(row?.phon||'');
+          if (line.dataset.value===value) continue;
+          line.dataset.value=value;
+          const text=document.createElement('span');
+          if (row?.han) {
+            const mark=document.createElement('mark');
+            mark.textContent=row.han;
+            text.append(mark);
+          }
+          if (row?.phon) text.append(row.phon);
+          if (!text.textContent) text.textContent=team.cooldownMs?'罰停中':'電腦思考中…';
+          line.replaceChildren(text);
+          line.scrollLeft=line.scrollWidth;
+          if (input) lg(isHp()?'rtCharCounterBlue':'charCounter').textContent=(row?.han.length||0)+' 字';
         }
-        syncLiveZhuyinHighlight('blue');
-        if (isOnlineHost()) broadcastOnlineState();
+        if (g || isHp() || !state.teams[state.turn.currentTeam]?.bot) lg('wordInput')?.parentNode.querySelector('.botDraft')?.remove();
       }
 
-      let duelPlan=null;
+      let botTickTime=0;
       function tickDuelBot() {
+        const now=performance.now(), dt=botTickTime?Math.min(200,now-botTickTime):0;
+        botTickTime=now;
+        if (state.phase!=='playing' || isOnlineClient() || room.hold || onlineSession.pendingHostState) return;
+        const g=state.league;
+        if (g) {
+          if (g.buzz || g.opening || g.paused || g.review) return;
+          for (const k of (isHp()?living():[state.turn.currentTeam])) {
+            if (state.teams[k].bot && leagueCanAct(k)) stepBot(k,dt);
+          }
+          return;
+        }
         const team=state.teams.blue;
-        if (!team.bot || state.league || state.phase!=='playing' || isOnlineClient() ||
-            onlineSession.pendingHostState || (!isHp() && state.turn.currentTeam!=='blue')) {
-          duelPlan=null;
-          return;
-        }
-        const now=performance.now();
-        if (room.hold || (isHp() ? state.realtime.paused || team.cooldownMs>0 || rtAttackInFlight.blue :
-            !state.turn.timerRunning || state.turn.isTimedOut || classicAutoJudgeInFlight)) {
-          if (duelPlan) duelPlan.last=now;
-          return;
-        }
-        if (duelPlan?.team!==team || duelPlan.round!==state.turn.roundNumber) {
-          const [lo,hi]=botTimes[team.bot];
-          duelPlan={team,round:state.turn.roundNumber,last:now,wait:(lo+Math.random()*(hi-lo))*1000-800};
-          if (team.typing) showBotTyping(team,'');
-        }
-        const plan=duelPlan;
-        plan.wait-=now-plan.last;
-        plan.last=now;
-        if (plan.wait>0) return;
-        if (!plan.item) {
-          if (team.bot!=='easy' && (team.bot!=='normal' || Math.random()<.5) &&
-              (isHp() || (!isFirstRoundCardLocked() && !cardLimitReached()))) {
-            const card=team.cards.find(c=>!CARD_DEFS[c.type].passive &&
-              !cardBlocked(c.type,'blue',CARD_DEFS[c.type].selfOnly?'blue':'red'));
-            if (card) handleActivateCard('blue',card.uid,true);
-          }
-          plan.item=rankedBotWords('blue')[0];
-          if (!plan.item) {
-            duelPlan=null;
-            if (!isHp()) handleFailOrTimeout(false);
-            return;
-          }
-          plan.chars=Array.from(plan.item.word);
-          plan.count=0;
-        }
-        if (plan.count<plan.chars.length) {
-          showBotTyping(team,plan.chars.slice(0,++plan.count).join(''));
-          plan.wait=plan.count===plan.chars.length?320:220;
-          return;
-        }
-        duelPlan=null;
-        // An opponent may have used the word or changed our tiles during typing.
-        if (!leagueChoices('blue').includes(plan.item)) return showBotTyping(team,'');
-        const {word,pron}=plan.item;
-        const entry={status:'found',readings:[pron.split(' ')],isIdiom:KNOWN_IDIOM_SET.has(word)};
-        if (isHp()) {
-          executeRealtimeAttack('blue',word,false,entry).finally(()=>{
-            if (team===state.teams.blue) showBotTyping(team,'');
-          });
-        } else submitClassicAutoJudge(word,entry);
+        if (!team.bot || (isHp()?!rtTickInterval || state.realtime.paused || team.cooldownMs>0 || rtAttackInFlight.blue :
+            state.turn.currentTeam!=='blue' || !state.turn.timerRunning || state.turn.isTimedOut ||
+            state.turn.manualPause || classicAutoJudgeInFlight)) return;
+        stepBot('blue',dt);
       }
-      setInterval(tickDuelBot,100);
-
+      setInterval(tickDuelBot,40);
       // Local input and presentation preferences never change match state.
       const feedbackRoot=document.documentElement;
       const motionSystem=matchMedia('(prefers-reduced-motion: reduce)');
@@ -21878,7 +22119,10 @@ body [data-restriction] .gameIcon {width:22px;height:22px}
         const g=state.league;
         if (g.buzz?.key===k) {
           g.buzz=null;
-          for (const team of Object.values(state.teams)) team.think=null;
+          for (const team of Object.values(state.teams)) {
+            botPlans.delete(team);
+            botDrafts.delete(team);
+          }
         }
       }
       function tickBuzz(dt) {
@@ -21967,8 +22211,8 @@ body [data-restriction] .gameIcon {width:22px;height:22px}
         const blocked=quick.errors.some(e=>['non_hanzi','too_short','history_dup'].includes(e.code));
         const local=HINT_LEXICON.find(x=>x.word===word);
         const [dict,bible]=blocked?[null,null]:await Promise.all([
-          local ? {status:'found',source:'offline',sourceLabel:'內建常用詞庫',readings:[local.pron.split(' ')],isIdiom:KNOWN_IDIOM_SET.has(word)} : lookupMoedictWord(word),
-          lookupBibleWord(word)
+          local ? {status:'found',source:'offline',sourceLabel:'內建常用詞庫',readings:[local.pron.split(' ')],isIdiom:KNOWN_IDIOM_SET.has(word)} : state.teams[k].bot ? {status:'offline'} : lookupMoedictWord(word),
+          state.teams[k].bot ? botBibleResult(word) : lookupBibleWord(word)
         ]);
         const chars=new Map();
         return ()=>buildValidationOutcome(word,dict,bible,chars,false,k,tapped,submittedLock);
@@ -22063,7 +22307,7 @@ body [data-restriction] .gameIcon {width:22px;height:22px}
         applyDeferred(next);
         state.turn.timerRemaining = getCurrentTurnDuration();
         state.teams[next].started = state.league.clock;
-        state.teams[next].think = null;
+        botPlans.delete(state.teams[next]);
         if (state.turn.roundNumber===order.length+1 && cardsEnabled()) leagueBroadcastNote('🔓 首輪結束，可以使用功能卡！',order);
         captureTurn();
       }
@@ -22213,7 +22457,7 @@ body [data-restriction] .gameIcon {width:22px;height:22px}
           if (ruling==='fail') return leagueFail(k,'主持人判定違規',word);
           if (!ruling && result.errors.length) {
             const reason = result.errors.map(e=>e.text).join(' ');
-            if (!isHp() && !t.bot) { t.notice = reason; return; }
+            if (!isHp()) { t.notice = reason; return; }
             return leagueFail(k,reason,word);
           }
           const category = ruling || (result.isIdiom?'idiom':bibleReward(result)?'bible':'normal');
@@ -22239,55 +22483,6 @@ body [data-restriction] .gameIcon {width:22px;height:22px}
           (!team.mustBeFourChars || x.len===4) && (!team.lockedSymbol || x.symbols.includes(team.lockedSymbol)) &&
           x.symbols.every(sym=>available.has(sym)));
       }
-      function rankedBotWords(k) {
-        const t=state.teams[k], strategic=['hard','master'].includes(t.bot);
-        const options = shuffle(leagueChoices(k));
-        if (strategic) {
-          const score = item => tuning(KNOWN_IDIOM_SET.has(item.word)?'idiom':'normal');
-          options.sort((a,b)=>score(b)-score(a));
-        }
-        if (t.bot==='easy') options.sort((a,b)=>a.len-b.len);
-        return options;
-      }
-      const watchPlans=new WeakMap();
-      function thinkLeague(k,dt) {
-        const t = state.teams[k];
-        if (!t.bot || !leagueCanAct(k) || state.league.buzz) return;
-        const [lo,hi] = botTimes[t.bot];
-        if (t.think==null) t.think = (lo+Math.random()*(hi-lo))*1000;
-        if ((t.think-=dt)>0) {
-          if (isOnlineHost() && t.think<800) {
-            let plan=watchPlans.get(t);
-            if (!plan || plan.round!==state.turn.roundNumber) {
-              plan={round:state.turn.roundNumber,word:rankedBotWords(k)[0]?.word||''};
-              watchPlans.set(t,plan);
-            }
-            const han=plan.word.slice(0,Math.ceil(plan.word.length*(1-t.think/800)));
-            if (han && han!==watchRows.get(k)?.han) watchPut(k,{han});
-          }
-          return;
-        }
-        t.think = null;
-        const strategic = ['hard','master'].includes(t.bot);
-        const target = opponents(k).sort((a,b)=>leagueValue(state.teams[b])-leagueValue(state.teams[a]))[0];
-        if (target && t.bot!=='easy') {
-          const usable = t.cards.filter(c=>!CARD_DEFS[c.type].passive && !cardBlocked(c.type,k,CARD_DEFS[c.type].selfOnly?k:target));
-          if (t.bot==='master') usable.sort((a,b)=>Number(b.type==='HEAL')-Number(a.type==='HEAL'));
-          if (usable.length && (strategic || Math.random()<.5)) leagueCard(k,usable[0].uid,target);
-        }
-        const options = rankedBotWords(k);
-        const plan=watchPlans.get(t);
-        watchPlans.delete(t);
-        if (!options.length && plan) watchPut(k,{});
-        if (options.length) {
-          if (state.league.buzzer) leagueBuzz(k);
-          submitLeague(k,options.find(o=>o.word===plan?.word)?.word||options[0].word);
-        }
-        else if (!isHp()) leagueFail(k,'找不到可用詞，放棄');
-        else t.notice = '等待可用注音';
-      }
-
-
       let leagueLobby = null, leagueLast = 0, leagueSent = 0;
       function leagueRoster(game) {
         return game.league.keys.map(key=>{
@@ -22553,7 +22748,6 @@ body [data-restriction] .gameIcon {width:22px;height:22px}
             leagueFeed('注音補給 · 各隊增加一個注音',living());
           }
         }
-        for (const k of (isHp()?living():[state.turn.currentTeam])) thinkLeague(k,dt);
         if (lockChanged || now-leagueSent>=(g.counters?.length || g.buzz?150:450)) {
           leagueSent = now;
           renderLeague();
@@ -25504,13 +25698,14 @@ SOFTWARE.
         for (const id of onlineSession.spectators) {
           if ((!target || id===target) && !Object.values(onlineSession.slots).includes(id))
             broadcastOnlineMsg({type:'LIVE_VIEW',targetClientId:id,key:k,round:state.turn.roundNumber,
-              han:row.han,phon:row.phon,dots:row.dots,status:row.status});
+              han:row.han,phon:row.phon,raw:row.raw,dots:row.dots,status:row.status});
         }
       }
       function watchPut(k,data) {
         watchReset();
         if (!watchActive(k)) return;
         const row={...watchClean(data),status:data.status||'',owner:onlineSession.slots[k]};
+        if (state.teams[k].bot && data.raw) row.raw=String(data.raw).slice(0,192).replace(/[^ㄅ-ㄩˉˊˇˋ˙]/g,'');
         watchRows.set(k,row);
         watchRelay(k,row);
         drawWatch();
@@ -25604,6 +25799,7 @@ SOFTWARE.
           }
         }
         syncOverview(viewer && isOnlineClient());
+        drawBotTyping();
         if (!viewer) return;
         for (const k of watchKeys()) {
           if (!watchActive(k)) continue;
